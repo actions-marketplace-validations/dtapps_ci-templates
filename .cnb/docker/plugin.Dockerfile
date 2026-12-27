@@ -11,7 +11,7 @@ COPY . ./
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} go build -ldflags="-s -w" -o "${PLUGIN_NAME}" .
 
 # 第二阶段：极简运行镜像
-FROM docker.cnb.cool/dtapp/alpine:3.25.0
+FROM docker.cnb.cool/dtapp/alpine:3.25.1
 ARG PLUGIN_NAME
 COPY --from=builder /app/${PLUGIN_NAME} /app
 ENTRYPOINT ["/app"]
