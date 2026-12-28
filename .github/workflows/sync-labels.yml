@@ -9,7 +9,19 @@ on:
     branches: ['**']
     paths:
       - '.github/dependabot.yml'
+      - 'renovate.json'
+      - 'renovate.jsonc'
+      - 'renovate.json5'
+      - '.github/renovate.json'
+      - '.github/renovate.jsonc'
       - '.github/renovate.json5'
+      - '.gitlab/renovate.json'
+      - '.gitlab/renovate.jsonc'
+      - '.gitlab/renovate.json5'
+      - '.renovaterc'
+      - '.renovaterc.json'
+      - '.renovaterc.jsonc'
+      - '.renovaterc.json5'
   workflow_dispatch:
 
 permissions:
@@ -22,7 +34,7 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
-      - name: 从 dependabot.yml / renovate.json5 自动创建标签（存在时）
+      - name: 从 dependabot.yml / Renovate 配置文件自动同步标签（存在时）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -38,14 +50,35 @@ jobs:
             yq -r '.updates[].labels[]?' .github/dependabot.yml >> "$labels_file"
           fi
 
-          # Renovate 标签（文件存在时）：JSON5 有注释/尾逗号/裸 key，先转成标准 JSON 再提取
+          # Renovate 标签（文件存在时）：遍历官方支持的全部配置文件位置，存在几个读几个
+          # JSON/JSONC/JSON5 统一用同一个宽松解析器：JSON5 有注释/尾逗号/裸 key，先转成标准 JSON 再提取
           # 取顶层 labels 与 packageRules[].addLabels，与 Dependabot 标签合并后统一去重
           # 裸 key 的正则必须兼容单行内联对象（如 {matchManagers: [...], addLabels: [...]}），
           # 不能用 ^\s* 只匹配行首，否则内联 key 不会被加引号、JSON.parse 直接报错。
-          if [ -f .github/renovate.json5 ]; then
-            echo '📄 读取 .github/renovate.json5'
-            node -e 'const fs=require("fs");const s=fs.readFileSync(".github/renovate.json5","utf8").split("\n").filter(l=>!l.trim().startsWith("//")).join("\n").replace(/([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/g,"$1\"$2\"$3").replace(/,(\s*[}\]])/g,"$1");const c=JSON.parse(s);console.log([...(c.labels||[]),...(c.packageRules||[]).flatMap(r=>r.addLabels||[])].join("\n"))' >> "$labels_file"
-            # Renovate 存在时固定补充 rebase 标签（供 Renovate rebase 指令使用）
+          has_renovate=false
+          for f in \
+            renovate.json \
+            renovate.jsonc \
+            renovate.json5 \
+            .github/renovate.json \
+            .github/renovate.jsonc \
+            .github/renovate.json5 \
+            .gitlab/renovate.json \
+            .gitlab/renovate.jsonc \
+            .gitlab/renovate.json5 \
+            .renovaterc \
+            .renovaterc.json \
+            .renovaterc.jsonc \
+            .renovaterc.json5
+          do
+            if [ -f "$f" ]; then
+              has_renovate=true
+              echo "📄 读取 $f"
+              node -e 'const fs=require("fs");const s=fs.readFileSync(process.argv[1],"utf8").split("\n").filter(l=>!l.trim().startsWith("//")).join("\n").replace(/([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/g,"$1\"$2\"$3").replace(/,(\s*[}\]])/g,"$1");const c=JSON.parse(s);console.log([...(c.labels||[]),...(c.packageRules||[]).flatMap(r=>r.addLabels||[])].join("\n"))' "$f" >> "$labels_file"
+            fi
+          done
+          # Renovate 存在时固定补充 rebase 标签（供 Renovate rebase 指令使用）
+          if [ "$has_renovate" = true ]; then
             echo 'rebase' >> "$labels_file"
           fi
 
@@ -78,7 +111,7 @@ jobs:
             if [ "$label" = "rebase" ]; then
               desc="供 Renovate rebase 指令使用"
             else
-              desc="由 dependabot.yml / renovate.json5 自动同步"
+              desc="由 dependabot.yml / Renovate 配置文件自动同步"
             fi
 
             # 从一次性拉取的列表中查找当前标签（gh label 没有 view 子命令）
