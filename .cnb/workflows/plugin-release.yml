@@ -224,14 +224,44 @@
           npc_name: 发版日志助手 # 评论里 @ 的 NPC 角色名
           skip_versions: nightly # 逗号分隔的版本跳过正则；版本命中任一则跳过公告（正常退出不报错）
 
+  # Release 发布成功后，触发同仓库的镜像发布与 Skill 发布流水线（各自独立版本门禁）。
+  # 触发失败不回滚已发布的 Release，因此与发布流程一样只告警不阻塞。
+  - name: 触发镜像与 Skill 发布
+    stages:
+      - *await_version_gate
+      - name: 等待 Release 发布
+        type: cnb:await
+        options:
+          key: cnb-release-published
+      - name: 触发镜像发布
+        type: cnb:trigger
+        allowFailure: true
+        options:
+          token: $CNB_TOKEN
+          slug: ${CNB_REPO_SLUG}
+          event: api_trigger_release_image
+          branch: ${CNB_BRANCH}
+          env:
+            version: ${INTERIOR_VERSION}
+      - name: 触发 Skill 发布
+        type: cnb:trigger
+        allowFailure: true
+        options:
+          token: $CNB_TOKEN
+          slug: ${CNB_REPO_SLUG}
+          event: api_trigger_release_skill
+          branch: ${CNB_BRANCH}
+          env:
+            version: ${INTERIOR_VERSION}
+
 '**':
   # 自定义事件
   web_trigger_release: *trigger_release
   # API 请求事件（cnb:apply / cnb:trigger / OPENAPI）
   api_trigger_release: *trigger_release
 # 定时任务事件
-main:
-  'crontab: 0 0 * * *': *trigger_release
+# main:
+#   'crontab: 0 0 * * *': *trigger_release
 # 定时任务事件
-master:
-  'crontab: 0 0 * * *': *trigger_release
+# master:
+#   'crontab: 0 0 * * *': *trigger_release

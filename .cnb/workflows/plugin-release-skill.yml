@@ -240,9 +240,9 @@
   # API 请求事件（cnb:apply / cnb:trigger / OPENAPI）
   api_trigger_release_skill: *trigger_release_skill
 # 定时任务事件
-main:
-  'crontab: 0 0 * * *': *trigger_release_skill
+# main:
+#   'crontab: 0 0 * * *': *trigger_release_skill
 # 定时任务事件
-master:
-  'crontab: 0 0 * * *': *trigger_release_skill
+# master:
+#   'crontab: 0 0 * * *': *trigger_release_skill
 

@@ -142,9 +142,9 @@
   api_trigger_release_image: *trigger_release_image
   pull_request: *trigger_release_image
 # 定时任务事件
-main:
-  'crontab: 0 0 * * *': *trigger_release_image
+# main:
+#   'crontab: 0 0 * * *': *trigger_release_image
 # 定时任务事件
-master:
-  'crontab: 0 0 * * *': *trigger_release_image
+# master:
+#   'crontab: 0 0 * * *': *trigger_release_image
 
