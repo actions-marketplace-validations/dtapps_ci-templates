@@ -60,7 +60,10 @@
           key: cnb-release-plugin-lint
 
   - name: 构建并推送全部架构镜像
-    imports: ./.cnb/plugin.yml
+    imports:
+      - ./.cnb/plugin.yml
+      # dockerhub.yml 注入 DOCKERHUB_USERNAME / DOCKERHUB_TOKEN；未配置时跳过 Docker Hub 推送
+      - https://cnb.cool/dtapp/envs/-/blob/main/dockerhub.yml
     runner:
       tags: cnb:arch:amd64
     services:
@@ -72,7 +75,13 @@
         options:
           key: cnb-release-plugin-lint
       - name: 登录镜像仓库
-        script: docker login -u "${CNB_TOKEN_USER_NAME}" -p "${CNB_TOKEN}" "${CNB_DOCKER_REGISTRY}"
+        script: |
+          docker login -u "${CNB_TOKEN_USER_NAME}" -p "${CNB_TOKEN}" "${CNB_DOCKER_REGISTRY}"
+          if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            docker login -u "${DOCKERHUB_USERNAME}" -p "${DOCKERHUB_TOKEN}" docker.io
+          else
+            echo "::warning::未配置 DOCKERHUB_USERNAME / DOCKERHUB_TOKEN，跳过 Docker Hub 推送"
+          fi
       # 版本信息全部写成 OCI 标签随制品分发；version_pkg 含 ~，
       # 不适合做 Docker tag（Docker tag 只允许字母数字、点、下划线、短横线），因此只进标签。
       - name: 构建并推送各架构镜像
@@ -82,6 +91,14 @@
           set -eu
           mkdir -p .cnb/docker
           curl -fsSL https://cnb.cool/dtapp/ci-templates/-/git/raw/main/.cnb/docker/plugin.Dockerfile -o .cnb/docker/plugin.Dockerfile
+          # Docker Hub 镜像名固定为 dtapps/<仓库名>；小写化后取最后一段路径。
+          dockerhub_image="$(printf '%s' "${CNB_REPO_SLUG}" | tr '[:upper:]' '[:lower:]')"
+          dockerhub_image="dtapps/${dockerhub_image##*/}"
+          if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            echo "##[set-output dockerhub_image=${dockerhub_image}]"
+          else
+            echo "##[set-output dockerhub_image=]"
+          fi
           for platform in $(printf '%s' "${PLATFORMS}" | tr ',' ' '); do
             case "${platform}" in
               linux/arm/v7) arch=arm ;;
@@ -102,7 +119,14 @@
               -f .cnb/docker/plugin.Dockerfile \
               -t "docker.cnb.cool/${CNB_REPO_SLUG}:${INTERIOR_VERSION}-linux-${arch}" .
             docker push "docker.cnb.cool/${CNB_REPO_SLUG}:${INTERIOR_VERSION}-linux-${arch}"
+            # 配置了 Docker Hub 凭据时，同步推送单架构镜像
+            if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+              docker tag "docker.cnb.cool/${CNB_REPO_SLUG}:${INTERIOR_VERSION}-linux-${arch}" "${dockerhub_image}:${INTERIOR_VERSION}-linux-${arch}"
+              docker push "${dockerhub_image}:${INTERIOR_VERSION}-linux-${arch}"
+            fi
           done
+        exports:
+          dockerhub_image: DOCKERHUB_IMAGE
       - name: 合并多架构镜像
         image: cnbcool/manifest:latest
         settings:
@@ -133,6 +157,39 @@
         settings:
           target: docker.cnb.cool/${CNB_REPO_SLUG}:latest
           template: docker.cnb.cool/${CNB_REPO_SLUG}:${INTERIOR_VERSION}-OS-ARCH
+          platforms: *image_platforms
+      # 配置了 Docker Hub 凭据时（dockerhub_image 非空），同步合并 dtapps/<仓库名> 的多架构别名。
+      - name: 合并 Docker Hub 版本别名镜像
+        if: |
+          [ -n "${DOCKERHUB_IMAGE:-}" ]
+        image: cnbcool/manifest:latest
+        settings:
+          target: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}
+          template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
+          platforms: *image_platforms
+      - name: 合并 Docker Hub 渠道别名镜像
+        if: |
+          [ -n "${DOCKERHUB_IMAGE:-}" ]
+        image: cnbcool/manifest:latest
+        settings:
+          target: ${DOCKERHUB_IMAGE}:${INTERIOR_CHANNEL}
+          template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
+          platforms: *image_platforms
+      - name: 合并 Docker Hub 基版本别名镜像
+        if: |
+          [ -n "${DOCKERHUB_IMAGE:-}" ] && [ "${INTERIOR_CHANNEL}" = "stable" ] && [ "${INTERIOR_PRERELEASE}" = "false" ]
+        image: cnbcool/manifest:latest
+        settings:
+          target: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION_BASE}
+          template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
+          platforms: *image_platforms
+      - name: 合并 Docker Hub latest 多架构镜像
+        if: |
+          [ -n "${DOCKERHUB_IMAGE:-}" ] && [ "${INTERIOR_CHANNEL}" = "stable" ] && [ "${INTERIOR_PRERELEASE}" = "false" ]
+        image: cnbcool/manifest:latest
+        settings:
+          target: ${DOCKERHUB_IMAGE}:latest
+          template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
           platforms: *image_platforms
 
 '**':

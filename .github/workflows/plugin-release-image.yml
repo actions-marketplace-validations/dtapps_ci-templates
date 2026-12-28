@@ -23,6 +23,7 @@ jobs:
     outputs:
       plugin_name: ${{ steps.load.outputs.PLUGIN_NAME }}
       image_name: ${{ steps.image.outputs.image_name }}
+      dockerhub_image: ${{ steps.image.outputs.dockerhub_image }}
       image_title: ${{ steps.load.outputs.PLUGIN_TITLE }}
     steps:
       - name: 检出配置
@@ -44,9 +45,17 @@ jobs:
             value="$(printf '%s' "$value" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e "s/^['\"]//" -e "s/['\"]\$//")"
             printf '%s=%s\n' "$key" "$value" >> "$GITHUB_OUTPUT"
           done < .github/plugin.yml
+      # 配置了 DOCKERHUB_USERNAME + DOCKERHUB_TOKEN 时，额外输出 dtapps/<仓库名> 用于同步推送 Docker Hub。
       - name: 生成镜像名称
         id: image
-        run: echo "image_name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"
+          echo "image_name=ghcr.io/${repo}" >> "$GITHUB_OUTPUT"
+          if [ -n "$DOCKERHUB_USERNAME" ]; then
+            echo "dockerhub_image=dtapps/${repo#*/}" >> "$GITHUB_OUTPUT"
+          fi
 
   # 解析版本号；不校验版本号与 Tag，Tag 由 release.yml 创建或已存在于仓库。
   version-gate:
@@ -103,6 +112,7 @@ jobs:
             slug: linux-s390x
     env:
       IMAGE_NAME: ${{ needs['plugin-config'].outputs.image_name }}
+      DOCKERHUB_IMAGE: ${{ needs['plugin-config'].outputs.dockerhub_image }}
       IMAGE_TITLE: ${{ needs['plugin-config'].outputs.image_title }}
     steps:
       - name: 检出代码
@@ -130,6 +140,28 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 登录 Docker Hub
+        if: env.DOCKERHUB_IMAGE != ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # 配置了 Docker Hub 凭据时，按同一组 tag 生成 dtapps/<仓库名> 标签。
+      - name: 生成 Docker Hub 标签
+        id: dockerhub_tags
+        if: env.DOCKERHUB_IMAGE != ''
+        env:
+          VERSION_TAG: ${{ needs['version-gate'].outputs.tag }}
+          VERSION_BASE: ${{ needs['version-gate'].outputs.version_base }}
+          CHANNEL: ${{ needs['version-gate'].outputs.channel }}
+        run: |
+          {
+            echo "tags<<EOF"
+            for suffix in "$VERSION_TAG" "$VERSION_BASE" "$CHANNEL"; do
+              echo "$DOCKERHUB_IMAGE:$suffix-${{ matrix.slug }}"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - name: 构建并推送镜像
         uses: docker/build-push-action@v7
         with:
@@ -143,6 +175,7 @@ jobs:
             ${{ env.IMAGE_NAME }}:${{ needs['version-gate'].outputs.tag }}-${{ matrix.slug }}
             ${{ env.IMAGE_NAME }}:${{ needs['version-gate'].outputs.version_base }}-${{ matrix.slug }}
             ${{ env.IMAGE_NAME }}:${{ needs['version-gate'].outputs.channel }}-${{ matrix.slug }}
+            ${{ steps.dockerhub_tags.outputs.tags }}
           labels: |
             org.opencontainers.image.title=${{ env.IMAGE_TITLE }}
             org.opencontainers.image.version=${{ needs['version-gate'].outputs.version }}
@@ -163,6 +196,7 @@ jobs:
     needs: [plugin-config, version-gate, build]
     env:
       IMAGE_NAME: ${{ needs['plugin-config'].outputs.image_name }}
+      DOCKERHUB_IMAGE: ${{ needs['plugin-config'].outputs.dockerhub_image }}
       TAG: ${{ needs['version-gate'].outputs.tag }}
       VERSION_BASE: ${{ needs['version-gate'].outputs.version_base }}
       CHANNEL: ${{ needs['version-gate'].outputs.channel }}
@@ -178,7 +212,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 登录 Docker Hub
+        if: env.DOCKERHUB_IMAGE != ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       # tag / version_base / channel 生成三类多架构别名；latest 只跟随正式版。
+      # 配置了 Docker Hub 凭据时，用同一组 ghcr 来源同步生成 dtapps/<仓库名> 的多架构别名。
       - name: 合并版本与渠道多架构镜像
         run: |
           sources=()
@@ -191,6 +232,14 @@ jobs:
           if [ "$PRERELEASE" != "true" ]; then
             docker buildx imagetools create --tag "$IMAGE_NAME:latest" "${sources[@]}"
           fi
+          if [ -n "$DOCKERHUB_IMAGE" ]; then
+            for alias in "$TAG" "$VERSION_BASE" "$CHANNEL"; do
+              docker buildx imagetools create --tag "$DOCKERHUB_IMAGE:$alias" "${sources[@]}"
+            done
+            if [ "$PRERELEASE" != "true" ]; then
+              docker buildx imagetools create --tag "$DOCKERHUB_IMAGE:latest" "${sources[@]}"
+            fi
+          fi
       - name: 检查多架构镜像
         run: |
           for alias in "$TAG" "$VERSION_BASE" "$CHANNEL"; do
@@ -198,4 +247,12 @@ jobs:
           done
           if [ "$PRERELEASE" != "true" ]; then
             docker buildx imagetools inspect "$IMAGE_NAME:latest"
+          fi
+          if [ -n "$DOCKERHUB_IMAGE" ]; then
+            for alias in "$TAG" "$VERSION_BASE" "$CHANNEL"; do
+              docker buildx imagetools inspect "$DOCKERHUB_IMAGE:$alias"
+            done
+            if [ "$PRERELEASE" != "true" ]; then
+              docker buildx imagetools inspect "$DOCKERHUB_IMAGE:latest"
+            fi
           fi
