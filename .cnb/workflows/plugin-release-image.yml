@@ -159,11 +159,15 @@
           template: docker.cnb.cool/${CNB_REPO_SLUG}:${INTERIOR_VERSION}-OS-ARCH
           platforms: *image_platforms
       # 配置了 Docker Hub 凭据时（dockerhub_image 非空），同步合并 dtapps/<仓库名> 的多架构别名。
+      # manifest 插件只有在目标是 CNB 制品库时才默认用 CNB_TOKEN_USER_NAME / CNB_TOKEN，
+      # 推 Docker Hub 必须显式传 username / password，否则报 miss username or password。
       - name: 合并 Docker Hub 版本别名镜像
         if: |
           [ -n "${DOCKERHUB_IMAGE:-}" ]
         image: cnbcool/manifest:latest
         settings:
+          username: ${DOCKERHUB_USERNAME}
+          password: ${DOCKERHUB_TOKEN}
           target: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}
           template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
           platforms: *image_platforms
@@ -172,6 +176,8 @@
           [ -n "${DOCKERHUB_IMAGE:-}" ]
         image: cnbcool/manifest:latest
         settings:
+          username: ${DOCKERHUB_USERNAME}
+          password: ${DOCKERHUB_TOKEN}
           target: ${DOCKERHUB_IMAGE}:${INTERIOR_CHANNEL}
           template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
           platforms: *image_platforms
@@ -180,6 +186,8 @@
           [ -n "${DOCKERHUB_IMAGE:-}" ] && [ "${INTERIOR_CHANNEL}" = "stable" ] && [ "${INTERIOR_PRERELEASE}" = "false" ]
         image: cnbcool/manifest:latest
         settings:
+          username: ${DOCKERHUB_USERNAME}
+          password: ${DOCKERHUB_TOKEN}
           target: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION_BASE}
           template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
           platforms: *image_platforms
@@ -188,6 +196,8 @@
           [ -n "${DOCKERHUB_IMAGE:-}" ] && [ "${INTERIOR_CHANNEL}" = "stable" ] && [ "${INTERIOR_PRERELEASE}" = "false" ]
         image: cnbcool/manifest:latest
         settings:
+          username: ${DOCKERHUB_USERNAME}
+          password: ${DOCKERHUB_TOKEN}
           target: ${DOCKERHUB_IMAGE}:latest
           template: ${DOCKERHUB_IMAGE}:${INTERIOR_VERSION}-OS-ARCH
           platforms: *image_platforms
