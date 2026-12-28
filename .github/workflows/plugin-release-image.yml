@@ -11,6 +11,14 @@ on:
         description: '要发布的版本，例如 v1.0.0'
         required: true
         type: string
+    secrets:
+      # 两者都提供时才同步推送 Docker Hub；workflow_call 里 secrets 未声明就是空串，因此必须显式声明并由调用方传入。
+      DOCKERHUB_USERNAME:
+        description: 'Docker Hub 用户名；与 DOCKERHUB_TOKEN 同时提供时才推送 dtapps/<仓库名>'
+        required: false
+      DOCKERHUB_TOKEN:
+        description: 'Docker Hub Token；与 DOCKERHUB_USERNAME 同时提供时才推送 dtapps/<仓库名>'
+        required: false
 
 permissions:
   contents: read # 检出代码所需
@@ -204,6 +212,13 @@ jobs:
       PLATFORMS: >-
         linux-386 linux-amd64 linux-arm-v6 linux-arm-v7 linux-arm64 linux-ppc64le linux-riscv64 linux-s390x
     steps:
+      - name: 检出 README
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          # 只需要仓库根的 README.md 作为 Docker Hub 仓库说明
+          sparse-checkout: README.md
+          persist-credentials: false
       - name: 设置 Buildx
         uses: docker/setup-buildx-action@v4
       - name: 登录镜像仓库
@@ -256,3 +271,16 @@ jobs:
               docker buildx imagetools inspect "$DOCKERHUB_IMAGE:latest"
             fi
           fi
+      - name: 更新 Docker Hub 仓库说明
+        # 第三方 action（非 Docker 官方）：把根目录 README.md 写进仓库 Overview。
+        # 与镜像同步同样按令牌检测，未配置 secret 时整步跳过；secrets 不能写进 if，故先落到本步 env 再判断。
+        if: env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != ''
+        uses: peter-evans/dockerhub-description@v5
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+          repository: ${{ env.DOCKERHUB_IMAGE }}
+          readme-filepath: ./README.md
