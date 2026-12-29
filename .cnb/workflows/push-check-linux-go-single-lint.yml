@@ -16,7 +16,7 @@
     GOTOOLCHAIN: auto
     LINT_PLATFORMS: linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,windows/arm64
     GO_PLATFORMS: linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,windows/arm64
-    GO_BUILD_JOBS: 2
+    GO_BUILD_JOBS: 3
   stages:
     - name: 打印工具版本
       allowFailure: true
