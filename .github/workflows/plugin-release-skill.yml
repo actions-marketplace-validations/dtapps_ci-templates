@@ -170,9 +170,18 @@ jobs:
           echo "skillhub: $(skillhub --version 2>&1 || true)"
           echo "clawhub: $(clawhub --version 2>&1 || true)"
           echo "secure-skills: $(secure-skills --version 2>&1 || true)"
+      - name: 检出模板仓库自身
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .ci-templates
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
       # GitHub CI 模板脚本 Action 使用（github-ci-templates-action-use）1.3.2
       - name: 同步 CI 模板脚本
-        uses: dtapps/ci-templates@main
+        uses: ./.ci-templates
         with:
           with: skill
       # version 是去掉 v 前缀的包版本号，用仓库内脚本写入各 Skill 的 SKILL.md frontmatter。
@@ -234,9 +243,18 @@ jobs:
           echo "skillhub: $(skillhub --version 2>&1 || true)"
           echo "clawhub: $(clawhub --version 2>&1 || true)"
           echo "secure-skills: $(secure-skills --version 2>&1 || true)"
+      - name: 检出模板仓库自身
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .ci-templates
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
       # GitHub CI 模板脚本 Action 使用（github-ci-templates-action-use）1.3.2
       - name: 同步 CI 模板脚本
-        uses: dtapps/ci-templates@main
+        uses: ./.ci-templates
         with:
           with: skill
       - name: 同步 Skill 版本
@@ -306,9 +324,18 @@ jobs:
           echo "skillhub: $(skillhub --version 2>&1 || true)"
           echo "clawhub: $(clawhub --version 2>&1 || true)"
           echo "secure-skills: $(secure-skills --version 2>&1 || true)"
+      - name: 检出模板仓库自身
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .ci-templates
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
       # GitHub CI 模板脚本 Action 使用（github-ci-templates-action-use）1.3.2
       - name: 同步 CI 模板脚本
-        uses: dtapps/ci-templates@main
+        uses: ./.ci-templates
         with:
           with: skill
       - name: 同步 Skill 版本
