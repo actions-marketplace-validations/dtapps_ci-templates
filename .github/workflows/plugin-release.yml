@@ -265,6 +265,15 @@ jobs:
           ref: ${{ github.sha }}
           # tag 历史必须完整，goreleaser 要按 tag 计算版本
           fetch-depth: 0
+      - name: 打印工具版本
+        continue-on-error: true
+        shell: bash
+        run: |
+          echo "go: $(go version 2>&1 || true)"
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "task: $(task --version 2>&1 || true)"
+          echo "goreleaser: $(goreleaser --version 2>&1 || true)"
       - name: 检出模板仓库自身
         uses: actions/checkout@v7
         with:

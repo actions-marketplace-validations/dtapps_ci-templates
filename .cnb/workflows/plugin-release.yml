@@ -84,6 +84,14 @@
       GIT_SHIM_SAFE_DIRECTORY: 'true'
       GOTOOLCHAIN: auto
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "go: $(go version 2>&1 || true)"
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "task: $(task --version 2>&1 || true)"
+          echo "goreleaser: $(goreleaser --version 2>&1 || true)"
       - *await_version_gate
       - name: 等待插件元数据检查
         type: cnb:await

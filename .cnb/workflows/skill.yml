@@ -158,6 +158,14 @@
     imports:
       - https://cnb.cool/dtapp/envs/-/blob/main/skillhub.yml
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "skillhub: $(skillhub --version 2>&1 || true)"
+          echo "clawhub: $(clawhub --version 2>&1 || true)"
+          echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - *await_version_gate
       - *await_publish_config
 
@@ -240,6 +248,14 @@
     imports:
       - https://cnb.cool/dtapp/envs/-/blob/main/clawhub.yml
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "skillhub: $(skillhub --version 2>&1 || true)"
+          echo "clawhub: $(clawhub --version 2>&1 || true)"
+          echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - *await_version_gate
       - *await_publish_config
 
@@ -349,6 +365,14 @@
     imports:
       - https://cnb.cool/dtapp/envs/-/blob/main/360.skillhub.yml
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "skillhub: $(skillhub --version 2>&1 || true)"
+          echo "clawhub: $(clawhub --version 2>&1 || true)"
+          echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - *await_version_gate
       - *await_publish_config
 
@@ -427,6 +451,11 @@
     docker:
       image: docker.cnb.cool/dtapp/node:26.15.1
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
       - *await_version_gate
       # 候选目录由脚本自动发现 skills/*/SKILL.md；清单写进工作区文件，布尔值导出给后续 if。
       - name: 筛选变更的 Skill

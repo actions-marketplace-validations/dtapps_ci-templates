@@ -16,6 +16,15 @@
     GO_PLATFORMS: linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,windows/arm64
     GO_BUILD_JOBS: 2
   stages:
+    - name: 打印工具版本
+      allowFailure: true
+      script: |
+        echo "go: $(go version 2>&1 || true)"
+        echo "node: $(node --version 2>&1 || true)"
+        echo "pnpm: $(pnpm --version 2>&1 || true)"
+        echo "task: $(task --version 2>&1 || true)"
+        echo "golangci-lint: $(golangci-lint version 2>&1 || golangci-lint --version 2>&1 || true)"
+        echo "govulncheck: $(govulncheck -version 2>&1 || true)"
     - name: 安装 Node 依赖
       script: make deps-node
     - name: 同步 Node 依赖 (确保环境一致)

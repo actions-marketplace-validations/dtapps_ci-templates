@@ -72,6 +72,19 @@ jobs:
       - name: 检出代码
         if: steps.dedup.outputs.skip != 'true'
         uses: actions/checkout@v7
+      - name: 打印工具版本
+        continue-on-error: true
+        shell: bash
+        if: steps.dedup.outputs.skip != 'true'
+        run: |
+          echo "go: $(go version 2>&1 || true)"
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "task: $(task --version 2>&1 || true)"
+          echo "wails3: $(wails3 version 2>&1 || true)"
+          echo "wails3-wake-cli: $(wails3-wake-cli version 2>&1 || true)"
+          echo "golangci-lint: $(golangci-lint version 2>&1 || golangci-lint --version 2>&1 || true)"
+          echo "govulncheck: $(govulncheck -version 2>&1 || true)"
       - name: 执行调用方前置脚本
         if: steps.dedup.outputs.skip != 'true' && inputs.pre-script != ''
         shell: bash

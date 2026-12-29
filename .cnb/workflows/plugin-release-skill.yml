@@ -88,6 +88,14 @@
     env:
       GIT_SHIM_SAFE_DIRECTORY: 'true'
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "skillhub: $(skillhub --version 2>&1 || true)"
+          echo "clawhub: $(clawhub --version 2>&1 || true)"
+          echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - *skill_await_version_gate
       - name: 等待 Skill 更新检查
         type: cnb:await
@@ -133,6 +141,14 @@
     env:
       GIT_SHIM_SAFE_DIRECTORY: 'true'
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "skillhub: $(skillhub --version 2>&1 || true)"
+          echo "clawhub: $(clawhub --version 2>&1 || true)"
+          echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - *skill_await_version_gate
       - name: 等待 Skill 更新检查
         type: cnb:await
@@ -189,6 +205,14 @@
     env:
       GIT_SHIM_SAFE_DIRECTORY: 'true'
     stages:
+      - name: 打印工具版本
+        allowFailure: true
+        script: |
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "skillhub: $(skillhub --version 2>&1 || true)"
+          echo "clawhub: $(clawhub --version 2>&1 || true)"
+          echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - *skill_await_version_gate
       - name: 等待 Skill 更新检查
         type: cnb:await

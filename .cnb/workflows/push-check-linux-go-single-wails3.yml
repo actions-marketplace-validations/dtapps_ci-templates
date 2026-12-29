@@ -15,6 +15,17 @@
     GIT_SHIM_SAFE_DIRECTORY: 'true'
     GOTOOLCHAIN: auto
   stages:
+    - name: 打印工具版本
+      allowFailure: true
+      script: |
+        echo "go: $(go version 2>&1 || true)"
+        echo "node: $(node --version 2>&1 || true)"
+        echo "pnpm: $(pnpm --version 2>&1 || true)"
+        echo "task: $(task --version 2>&1 || true)"
+        echo "wails3: $(wails3 version 2>&1 || true)"
+        echo "wails3-wake-cli: $(wails3-wake-cli version 2>&1 || true)"
+        echo "golangci-lint: $(golangci-lint version 2>&1 || golangci-lint --version 2>&1 || true)"
+        echo "govulncheck: $(govulncheck -version 2>&1 || true)"
     - name: 安装 Go 依赖
       script: make deps-go
     - name: 创建 frontend/dist 占位（供 //go:embed 解析）

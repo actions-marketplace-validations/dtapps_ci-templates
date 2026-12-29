@@ -94,6 +94,15 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
+      - name: 打印工具版本
+        continue-on-error: true
+        shell: bash
+        run: |
+          echo "go: $(go version 2>&1 || true)"
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "task: $(task --version 2>&1 || true)"
+          echo "fnpack: $(fnpack --version 2>&1 || true)"
       - name: 检出模板仓库自身
         uses: actions/checkout@v7
         with:
@@ -155,6 +164,15 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
+      - name: 打印工具版本
+        continue-on-error: true
+        shell: bash
+        run: |
+          echo "go: $(go version 2>&1 || true)"
+          echo "node: $(node --version 2>&1 || true)"
+          echo "pnpm: $(pnpm --version 2>&1 || true)"
+          echo "task: $(task --version 2>&1 || true)"
+          echo "fnpack: $(fnpack --version 2>&1 || true)"
       - name: 检出模板仓库自身
         uses: actions/checkout@v7
         with:
