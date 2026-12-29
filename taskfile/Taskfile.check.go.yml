@@ -14,20 +14,31 @@ vars:
     sh: printf '%s' "$(command -v go)"
 
   # 定义 Lint 过程中需要激活的 Go Build Tags
-  GO_TAGS: purego,dtskills_release,dtskills_skillhub
+  GO_TAGS_ENV:
+    sh: printf '%s' "${GO_TAGS:-}"
+  GO_TAGS: '{{.GO_TAGS_ENV | default .GO_TAGS | default "purego"}}'
 
   # Go 静态检查扫描范围 -> 空格分隔
-  GO_SCAN: ./...
+  GO_SCAN_ENV:
+    sh: printf '%s' "${GO_SCAN:-}"
+  GO_SCAN: '{{.GO_SCAN_ENV | default .GO_SCAN | default "./..."}}'
+
+  # 当前宿主机平台（GO_PLATFORMS 未设置时的默认值）
+  GO_HOST_PLATFORM:
+    sh: printf '%s/%s' "$("{{.GO_BIN}}" env GOOS)" "$("{{.GO_BIN}}" env GOARCH)"
 
   # Lint 扫描的目标平台，默认当前平台；CI 通过 GO_PLATFORMS=... 覆盖为全平台
-  GO_PLATFORMS:
-    sh: printf '%s' "${GO_PLATFORMS:-$("{{.GO_BIN}}" env GOOS)/$("{{.GO_BIN}}" env GOARCH)}"
+  GO_PLATFORMS_ENV:
+    sh: printf '%s' "${GO_PLATFORMS:-}"
+  GO_PLATFORMS: '{{.GO_PLATFORMS_ENV | default .GO_PLATFORMS | default .GO_HOST_PLATFORM}}'
 
   # 逗号分隔 -> 空格分隔，模板展开后由 shell 默认 IFS 按词展开
   GO_PLATFORMS_SP: '{{ join " " (splitList "," .GO_PLATFORMS) }}'
 
   # Go 扫描范围 -> 空格分隔
-  GO_TEST_SCAN: ./...
+  GO_TEST_SCAN_ENV:
+    sh: printf '%s' "${GO_TEST_SCAN:-}"
+  GO_TEST_SCAN: '{{.GO_TEST_SCAN_ENV | default .GO_TEST_SCAN | default "./..."}}'
 
   # 关闭 vet 检查，加快测试与覆盖率统计速度
   GO_TEST_FLAGS: -vet=off
@@ -38,8 +49,9 @@ vars:
 
   # lint / fix / 漏洞检查报错是否忽略：默认 false（严格失败）
   # 传参方式：task check:all IGNORE_TOOL_ERROR=true 或 IGNORE_TOOL_ERROR=true task check:all
-  IGNORE_TOOL_ERROR:
-    sh: printf '%s' "${IGNORE_TOOL_ERROR:-false}"
+  IGNORE_TOOL_ERROR_ENV:
+    sh: printf '%s' "${IGNORE_TOOL_ERROR:-}"
+  IGNORE_TOOL_ERROR: '{{.IGNORE_TOOL_ERROR_ENV | default .IGNORE_TOOL_ERROR | default "false"}}'
 
 tasks:
   # 运行 Go 构建检查（按 GO_PLATFORMS 跨平台编译，不保留产物）

@@ -69,8 +69,8 @@
 #   wails3      额外下载 skills/goreleaser-packaging-spec-wails3/scripts/package-linux.go、package-darwin.go、
 #               package-windows.go → scripts/goreleaser/package-linux.go、package-darwin.go、package-windows.go
 #   goreleaser  等价于 fpk + wails3
-#   task.check  额外下载 taskfile/Taskfile.check.yml → Taskfile.check.yml（Go + 前端检查模板）
-#   task.check.go 额外下载 taskfile/Taskfile.check.go.yml → Taskfile.check.yml（纯 Go 检查模板，与 task.check 二选一）
+#   task.check  额外下载 taskfile/Taskfile.yml → Taskfile.yml 与 taskfile/Taskfile.check.yml → Taskfile.check.yml（Go + 前端检查模板）
+#   task.check.go 额外下载 taskfile/Taskfile.yml → Taskfile.yml 与 taskfile/Taskfile.check.go.yml → Taskfile.check.yml（纯 Go 检查模板，与 task.check 二选一）
 # 注意：npm 包只发布 scripts/ 与 dist/，不含 skills/ 与 taskfile/，所以 with 里的
 #       fpk / wails3 / task.check / task.check.go 只能从四个仓库源取；四个仓库源全不可达时
 #       该项会失败，基础清单不受影响。
@@ -186,15 +186,18 @@ skills/goreleaser-packaging-spec-wails3/scripts/package-windows.go:scripts/gorel
 EOF
 }
 
-# Taskfile 检查模板在模板仓库的 taskfile/ 下，业务仓库统一落到根目录 Taskfile.check.yml
+# Taskfile 检查模板在模板仓库的 taskfile/ 下，业务仓库统一落到根目录：
+# Taskfile.yml 作入口（声明 dotenv 并 include Taskfile.check.yml），check 模板落为 Taskfile.check.yml
 group_task_check() {
   cat <<'EOF'
+taskfile/Taskfile.yml:Taskfile.yml
 taskfile/Taskfile.check.yml:Taskfile.check.yml
 EOF
 }
 
 group_task_check_go() {
   cat <<'EOF'
+taskfile/Taskfile.yml:Taskfile.yml
 taskfile/Taskfile.check.go.yml:Taskfile.check.yml
 EOF
 }
