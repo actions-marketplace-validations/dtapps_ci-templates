@@ -1,16 +1,12 @@
 # https://github.com/actions/runner-images
 # https://github.com/actions/checkout
 # https://github.com/coverallsapp/github-action
-# https://github.com/dtapps/ci-dedup-action
 # https://github.com/dtapps/ci-templates
 name: Coveralls（wails3 镜像）
 
 on:
   workflow_call: # 供下游仓库以 reusable workflow 方式调用
-  # push:
-  #   branches: ['**']
-  # pull_request:
-  #   branches: ['**']
+  
 
 permissions:
   contents: read # 检出调用方代码与模板仓库自身所需
@@ -31,58 +27,8 @@ concurrency:
   queue: max
 
 jobs:
-  # 轻量检查 Job：只调用去重 Action，不 checkout、不编译。
-  ci_dedup_check_go:
-    name: 检查 CI 去重（Go）
-    runs-on: ubuntu-26.04
-    outputs:
-      skip: ${{ steps.dedup.outputs.skip }}
-      matched_run_id: ${{ steps.dedup.outputs.matched_run_id }}
-    steps:
-      # reusable workflow 被调用时，run 记录在调用方的工作流文件下，需从运行上下文解析
-      - name: 解析调用方工作流文件名
-        shell: bash
-        run: |
-          file=$(basename "${GITHUB_WORKFLOW_REF%%@*}")
-          echo "调用方工作流文件: $file"
-          echo "WORKFLOW_FILE=$file" >> "$GITHUB_ENV"
-      # GitHub CI 去重 Action 使用（github-ci-dedup-action-use）1.0.2
-      - name: 检查 CI 去重
-        id: dedup
-        uses: dtapps/ci-dedup-action@v1.0.3
-        with:
-          workflow_file: ${{ env.WORKFLOW_FILE }}
-          # 与下方 coverage-go-wails3 Job 的名称一致（事件名会被 Action 归一化）
-          job_name: Go 覆盖率（wails3 镜像）
-
-  # 轻量检查 Job：只调用去重 Action，不 checkout、不编译。
-  ci_dedup_check_node:
-    name: 检查 CI 去重（Node）
-    runs-on: ubuntu-26.04
-    outputs:
-      skip: ${{ steps.dedup.outputs.skip }}
-      matched_run_id: ${{ steps.dedup.outputs.matched_run_id }}
-    steps:
-      # reusable workflow 被调用时，run 记录在调用方的工作流文件下，需从运行上下文解析
-      - name: 解析调用方工作流文件名
-        shell: bash
-        run: |
-          file=$(basename "${GITHUB_WORKFLOW_REF%%@*}")
-          echo "调用方工作流文件: $file"
-          echo "WORKFLOW_FILE=$file" >> "$GITHUB_ENV"
-      # GitHub CI 去重 Action 使用（github-ci-dedup-action-use）1.0.2
-      - name: 检查 CI 去重
-        id: dedup
-        uses: dtapps/ci-dedup-action@v1.0.3
-        with:
-          workflow_file: ${{ env.WORKFLOW_FILE }}
-          # 与下方 coverage-node-wails3 Job 的名称一致（事件名会被 Action 归一化）
-          job_name: Node 覆盖率（wails3 镜像）
-
   coverage-go-wails3:
     name: Go 覆盖率（wails3 镜像）
-    needs: ci_dedup_check_go
-    if: needs.ci_dedup_check_go.outputs.skip != 'true'
     runs-on: ubuntu-26.04
     container:
       image: ghcr.io/dtapps/golang/wails3:1.28rc1
@@ -152,8 +98,6 @@ jobs:
 
   coverage-node-wails3:
     name: Node 覆盖率（wails3 镜像）
-    needs: ci_dedup_check_node
-    if: needs.ci_dedup_check_node.outputs.skip != 'true'
     runs-on: ubuntu-26.04
     container:
       image: ghcr.io/dtapps/golang/wails3:1.28rc1

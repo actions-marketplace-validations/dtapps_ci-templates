@@ -1,6 +1,5 @@
 # https://github.com/actions/runner-images
 # https://github.com/actions/checkout
-# https://github.com/dtapps/ci-dedup-action
 # https://github.com/dtapps/ci-templates
 name: 推送检查 Linux Go 双架构
 
@@ -17,10 +16,6 @@ on:
         required: false
         type: string
         default: ''
-        # push:
-        #   branches: ['**']
-        # pull_request:
-        #   branches: ['**']
 
 permissions:
   contents: read # 检出调用方代码与模板仓库自身所需
@@ -56,29 +51,11 @@ jobs:
         GOTOOLCHAIN: auto
 
     steps:
-      # reusable workflow 被调用时，run 记录在调用方的工作流文件下，需从运行上下文解析
-      - name: 解析调用方工作流文件名
-        shell: bash
-        run: |
-          file=$(basename "${GITHUB_WORKFLOW_REF%%@*}")
-          echo "调用方工作流文件: $file"
-          echo "WORKFLOW_FILE=$file" >> "$GITHUB_ENV"
-      # GitHub CI 去重 Action 使用（github-ci-dedup-action-use）1.0.2
-      - name: 检查 CI 去重
-        id: dedup
-        uses: dtapps/ci-dedup-action@v1.0.3
-        with:
-          workflow_file: ${{ env.WORKFLOW_FILE }}
-          job_name: 推送检查 Linux Go 双架构 (${{ matrix.os }}, ${{ matrix.goarch }}, ${{ github.event_name }})
-          os: ${{ matrix.os }}
-          arch: ${{ matrix.goarch }}
       - name: 检出代码
-        if: steps.dedup.outputs.skip != 'true'
         uses: actions/checkout@v7
       - name: 打印工具版本
         continue-on-error: true
         shell: bash
-        if: steps.dedup.outputs.skip != 'true'
         run: |
           echo "go: $(go version 2>&1 || true)"
           echo "node: $(node --version 2>&1 || true)"
@@ -87,7 +64,7 @@ jobs:
           echo "golangci-lint: $(golangci-lint version 2>&1 || golangci-lint --version 2>&1 || true)"
           echo "govulncheck: $(govulncheck -version 2>&1 || true)"
       - name: 执行调用方前置脚本
-        if: steps.dedup.outputs.skip != 'true' && inputs.pre-script != ''
+        if: inputs.pre-script != ''
         shell: bash
         env:
           PRE_SCRIPT: ${{ inputs.pre-script }}
@@ -99,7 +76,6 @@ jobs:
             echo "::warning::调用方前置脚本不存在，跳过: $PRE_SCRIPT"
           fi
       - name: 检出模板仓库自身
-        if: steps.dedup.outputs.skip != 'true'
         uses: actions/checkout@v7
         with:
           repository: ${{ job.workflow_repository }}
@@ -109,7 +85,6 @@ jobs:
           sparse-checkout: |
             actions/cache
       - name: 缓存依赖
-        if: steps.dedup.outputs.skip != 'true'
         uses: ./.ci-templates/actions/cache
         with:
           go: 'true' # Go module + build 缓存
@@ -119,35 +94,27 @@ jobs:
           pip: 'false' # 未使用 Python，不缓存 pip
           wails3-wake: 'false' # 未使用 Wails3 Wake，不缓存工作区与产物
       - name: 安装 Go 依赖
-        if: steps.dedup.outputs.skip != 'true'
         shell: bash
         run: make deps-go
       # - name: 运行 Go 静态检查
-      #   if: steps.dedup.outputs.skip != 'true'
       #   shell: bash
       #   run: make check-go-vet
       - name: 运行 Go 构建检查
-        if: steps.dedup.outputs.skip != 'true'
         shell: bash
         run: make check-go-build
       - name: 运行 Go lint 扫描
-        if: steps.dedup.outputs.skip != 'true'
         shell: bash
         run: make check-go-lint
       # - name: 运行 Go fix 问题
-      #   if: steps.dedup.outputs.skip != 'true'
       #   shell: bash
       #   run: make check-go-fix
       - name: 运行 Go 单元测试
-        if: steps.dedup.outputs.skip != 'true'
         shell: bash
         run: make check-go-test
       - name: 运行 Go 依赖漏洞检查
-        if: steps.dedup.outputs.skip != 'true'
         shell: bash
         run: make check-go-vuln
       - name: 检查生成代码
-        if: steps.dedup.outputs.skip != 'true'
         shell: bash
         run: |
           db="$(make -qp 2>/dev/null || true)"
@@ -157,7 +124,7 @@ jobs:
             echo "Makefile 无 check-generate 目标，跳过"
           fi
       - name: 执行调用方后置脚本
-        if: steps.dedup.outputs.skip != 'true' && inputs.post-script != ''
+        if: inputs.post-script != ''
         shell: bash
         env:
           POST_SCRIPT: ${{ inputs.post-script }}
