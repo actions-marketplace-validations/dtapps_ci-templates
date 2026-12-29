@@ -16,6 +16,7 @@ YAML_TARGETS=(
   ".github"
   "actions/"
   "skills/"
+  "taskfile/"
   ".cnb.yml"
   "action.yml"
   "announcement-cleanup-15.yml"

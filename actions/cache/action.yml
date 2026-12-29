@@ -108,15 +108,18 @@ runs:
       env:
         RUNNER_OS: ${{ runner.os }}
       run: |
+        go_version="$(go env GOVERSION)"
         go_path="$(go env GOPATH)"
         go_build_cache="$(go env GOCACHE)"
         # 本地路径按平台分隔符拼接，避免 Windows 上出现 C:\...\go/pkg/mod 这类混用分隔符的路径
         if [ "${RUNNER_OS:-}" = "Windows" ]; then sep="\\"; else sep='/'; fi
         go_mod_cache="${go_path}${sep}pkg${sep}mod"
+        echo "获取到 Go 版本: $go_version"
         echo "获取到 Go module 目录（GOPATH）: $go_path"
         echo "获取到 Go module 缓存目录: $go_mod_cache"
         echo "获取到 Go build 缓存目录（GOCACHE）: $go_build_cache"
         {
+          echo "GO_VERSION=$go_version"
           echo "GO_PATH_DIR=$go_path"
           echo "GO_MOD_CACHE_DIR=$go_mod_cache"
           echo "GO_BUILD_CACHE_DIR=$go_build_cache"
@@ -127,32 +130,33 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ env.GO_MOD_CACHE_DIR }}
-        key: ${{ env.SHARED_KEY_PREFIX }}-go-mod-${{ env.GO_SUM_HASH }}
+        key: ${{ env.SHARED_KEY_PREFIX }}-go-mod-${{ env.GO_VERSION }}-${{ env.GO_SUM_HASH }}
         restore-keys: |
-          ${{ env.SHARED_KEY_PREFIX }}-go-mod-
+          ${{ env.SHARED_KEY_PREFIX }}-go-mod-${{ env.GO_VERSION }}-
 
     - name: 缓存 Go build 缓存
       if: inputs.go == 'true' && env.GO_MOD_HASH != '' && env.GO_SUM_HASH != ''
       uses: actions/cache@v6
       with:
         path: ${{ env.GO_BUILD_CACHE_DIR }}
-        key: ${{ env.KEY_PREFIX }}-go-build-${{ env.GO_SUM_HASH }}
+        key: ${{ env.KEY_PREFIX }}-go-build-${{ env.GO_VERSION }}-${{ env.GO_SUM_HASH }}
         restore-keys: |
-          ${{ env.KEY_PREFIX }}-go-build-
+          ${{ env.KEY_PREFIX }}-go-build-${{ env.GO_VERSION }}-
 
     - name: 缓存 golangci-lint 分析缓存
       if: inputs.golangci-lint == 'true' && env.GO_SUM_HASH != ''
       uses: actions/cache@v6
       with:
         path: ${{ format('{0}/.cache/golangci-lint', env.HOME) }}
-        key: ${{ env.KEY_PREFIX }}-golangci-lint-${{ env.GO_SUM_HASH }}
+        key: ${{ env.KEY_PREFIX }}-golangci-lint-${{ env.GO_VERSION }}-${{ env.GO_SUM_HASH }}
         restore-keys: |
-          ${{ env.KEY_PREFIX }}-golangci-lint-
+          ${{ env.KEY_PREFIX }}-golangci-lint-${{ env.GO_VERSION }}-
 
     - name: 获取 pnpm store 目录
       if: inputs.pnpm == 'true' && env.PNPM_LOCK_HASH != ''
       shell: bash
       run: |
+        version="$(pnpm --version)"
         dir="$(pnpm config get store-dir)"
         # 部分版本未配置时返回空串或字面量 undefined，都视为未取到
         if [ -z "$dir" ] || [ "$dir" = "undefined" ]; then
@@ -162,51 +166,65 @@ runs:
           echo "::error::pnpm store 目录获取失败：pnpm config get store-dir 与 pnpm store path 均为空"
           exit 1
         fi
+        echo "获取到 pnpm 版本: $version"
         echo "获取到 pnpm store 目录: $dir"
-        echo "PNPM_STORE_DIR=$dir" >> "$GITHUB_ENV"
+        {
+          echo "PNPM_VERSION=$version"
+          echo "PNPM_STORE_DIR=$dir"
+        } >> "$GITHUB_ENV"
 
     - name: 缓存 pnpm store 目录
       if: inputs.pnpm == 'true' && env.PNPM_LOCK_HASH != ''
       uses: actions/cache@v6
       with:
         path: ${{ env.PNPM_STORE_DIR }}
-        key: ${{ env.SHARED_KEY_PREFIX }}-pnpm-${{ env.PNPM_LOCK_HASH }}
+        key: ${{ env.SHARED_KEY_PREFIX }}-pnpm-${{ env.PNPM_VERSION }}-${{ env.PNPM_LOCK_HASH }}
         restore-keys: |
-          ${{ env.SHARED_KEY_PREFIX }}-pnpm-
+          ${{ env.SHARED_KEY_PREFIX }}-pnpm-${{ env.PNPM_VERSION }}-
 
     - name: 获取 npm 缓存目录
       if: inputs.npm == 'true' && env.NPM_LOCK_HASH != ''
       shell: bash
       run: |
+        version="$(npm --version)"
         dir="$(npm config get cache)"
+        echo "获取到 npm 版本: $version"
         echo "获取到 npm 缓存目录: $dir"
-        echo "NPM_CACHE_DIR=$dir" >> "$GITHUB_ENV"
+        {
+          echo "NPM_VERSION=$version"
+          echo "NPM_CACHE_DIR=$dir"
+        } >> "$GITHUB_ENV"
 
     - name: 缓存 npm 缓存目录
       if: inputs.npm == 'true' && env.NPM_LOCK_HASH != ''
       uses: actions/cache@v6
       with:
         path: ${{ env.NPM_CACHE_DIR }}
-        key: ${{ env.SHARED_KEY_PREFIX }}-npm-${{ env.NPM_LOCK_HASH }}
+        key: ${{ env.SHARED_KEY_PREFIX }}-npm-${{ env.NPM_VERSION }}-${{ env.NPM_LOCK_HASH }}
         restore-keys: |
-          ${{ env.SHARED_KEY_PREFIX }}-npm-
+          ${{ env.SHARED_KEY_PREFIX }}-npm-${{ env.NPM_VERSION }}-
 
     - name: 获取 Python pip 缓存目录
       if: inputs.pip == 'true' && env.PIP_LOCK_HASH != ''
       shell: bash
       run: |
+        version="$(pip --version | awk '{print $2}')"
         dir="$(pip cache dir)"
+        echo "获取到 pip 版本: $version"
         echo "获取到 pip 缓存目录: $dir"
-        echo "PIP_CACHE_DIR=$dir" >> "$GITHUB_ENV"
+        {
+          echo "PIP_VERSION=$version"
+          echo "PIP_CACHE_DIR=$dir"
+        } >> "$GITHUB_ENV"
 
     - name: 缓存 Python pip 缓存目录
       if: inputs.pip == 'true' && env.PIP_LOCK_HASH != ''
       uses: actions/cache@v6
       with:
         path: ${{ env.PIP_CACHE_DIR }}
-        key: ${{ env.SHARED_KEY_PREFIX }}-pip-${{ env.PIP_LOCK_HASH }}
+        key: ${{ env.SHARED_KEY_PREFIX }}-pip-${{ env.PIP_VERSION }}-${{ env.PIP_LOCK_HASH }}
         restore-keys: |
-          ${{ env.SHARED_KEY_PREFIX }}-pip-
+          ${{ env.SHARED_KEY_PREFIX }}-pip-${{ env.PIP_VERSION }}-
 
     - name: 获取 Wails3 Wake 缓存目录
       if: inputs.go == 'true' && inputs.wails3-wake == 'true' && env.WAKE_HASH != ''
