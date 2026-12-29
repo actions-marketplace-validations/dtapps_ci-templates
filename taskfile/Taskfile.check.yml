@@ -45,10 +45,9 @@ vars:
     sh: printf '%s' "${GO_TEST_FLAGS:-}"
   GO_TEST_FLAGS: '{{.GO_TEST_FLAGS_ENV | default .GO_TEST_FLAGS | default "-vet=off"}}'
 
-  # pnpm 统一启动入口：通过系统 sh 执行，兼容旧版脚本、pnpm 12/13 原生二进制及 Shell fallback
+  # pnpm 可执行文件路径：统一使用绝对路径调用
   PNPM_BIN:
-    sh: |
-      printf '%s' "sh -c '\"\$@\"' _ \"$(command -v pnpm)\""
+    sh: printf '%s' "$(command -v pnpm)"
 
   # 前端项目目录（为空时跳过所有前端检查任务）
   NODE_DIR_ENV:
