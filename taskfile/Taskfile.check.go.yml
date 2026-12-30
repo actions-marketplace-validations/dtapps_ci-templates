@@ -167,9 +167,9 @@ tasks:
           echo "[Check] -> 运行 Go 依赖漏洞检查 (Tags: {{.GO_TAGS}})..."
           "{{.GOVULNCHECK_BIN}}" -tags={{.GO_TAGS}} -scan=package -show verbose {{.GO_SCAN}}{{if eq .IGNORE_TOOL_ERROR "true"}} || true{{end}}
 
-  # 检查项目（顺序执行，失败即停）
+  # 检查 Go 项目（顺序执行，失败即停）
   go:
-    desc: '检查项目（构建、lint、修复、单测、漏洞）'
+    desc: '检查 Go 项目（构建、lint、修复、单测、漏洞）'
     cmds:
       - task: go-build
       - task: go-lint
@@ -179,6 +179,6 @@ tasks:
 
   # 检查/测试项目
   all:
-    desc: '检查/测试项目'
+    desc: '检查/测试项目（Go）'
     cmds:
       - task: go

@@ -1,0 +1,109 @@
+# 检查 / 测试 相关任务（仅 check 部分）
+# 运行方式：task -t Taskfile.check.yml <任务名>
+version: '3'
+
+vars:
+  # pnpm 可执行文件路径：统一使用绝对路径调用
+  PNPM_BIN:
+    sh: printf '%s' "$(command -v pnpm)"
+
+  # Node 项目目录（为空时跳过所有 Node 检查任务）
+  NODE_DIR_ENV:
+    sh: printf '%s' "${NODE_DIR:-}"
+  NODE_DIR: '{{.NODE_DIR_ENV | default .NODE_DIR}}'
+
+  # Node npm 源（pnpm 通用 rc 选项，需要解析 / 拉取包的命令统一显式指定，避免镜像不一致）
+  NODE_REGISTRY: https://registry.npmjs.org
+
+  # 「过时依赖」是否严格把关：
+  #   1 = 严格（本地默认）：pnpm outdated 发现过时依赖就让任务失败
+  #   0 = 宽松（流水线默认）：只提示，不阻塞流水线
+  # 流水线（.github/workflows / .cnb/workflows）都会显式传 CI=true，此时默认走宽松；
+  # 需要在流水线里也严格时显式传参：STRICT_CHECKS=1
+  STRICT_CHECKS: '{{if eq .CI "true"}}0{{else}}1{{end}}'
+
+tasks:
+  # NODE_DIR 为空时不执行 Node 任务（status 退出 0 视为已是最新，直接跳过）
+  # 同步 Node 依赖（确保环境一致）
+  node-install:
+    desc: '同步 Node 依赖'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    cmds:
+      - 'echo "[Check] -> 同步 Node 依赖 (确保环境一致)..."'
+      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} install --frozen-lockfile --prefer-offline --registry={{.NODE_REGISTRY}}'
+
+  # 检查 Node 安全漏洞（仅高危阻断）
+  node-audit:
+    desc: 'Node 安全漏洞检查（仅高危阻断）'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    cmds:
+      - 'echo "[Check] -> 检查 Node 安全漏洞 (仅高危阻断)..."'
+      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} audit --production --audit-level high --registry={{.NODE_REGISTRY}}'
+
+  # 检查 Node 过时依赖
+  # pnpm outdated 只要存在过时依赖就返回 1（连 pnpm 自己这个 devDependency 也算），
+  # 「有新版可用」不该卡住流水线：流水线里降级为提示，本地仍按 STRICT_CHECKS 失败。
+  node-outdated:
+    desc: 'Node 过时依赖检查（CI 宽松，本地严格）'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    cmds:
+      - |
+        echo "[Check] -> 检查 Node 过时依赖..."
+        if [ "{{.STRICT_CHECKS}}" = "1" ]; then
+          {{.PNPM_BIN}} --dir {{.NODE_DIR}} outdated --registry={{.NODE_REGISTRY}}
+        else
+          {{.PNPM_BIN}} --dir {{.NODE_DIR}} outdated --registry={{.NODE_REGISTRY}} || echo "  -> (宽松模式) 存在过时依赖，不阻塞流水线"
+        fi
+
+  # 检查 Node 代码格式
+  node-lint:
+    desc: 'Node 代码格式检查（prettier --check）'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    cmds:
+      - 'echo "[Check] -> 检查 Node 代码格式..."'
+      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} run lint'
+
+  # 检测 Node 未使用的依赖（knip）
+  node-knip:
+    desc: 'Node 未使用依赖检测（knip）'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    cmds:
+      - 'echo "[Check] -> 检测 Node 未使用的依赖 (knip)..."'
+      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} run lint:unused'
+
+  # 运行 Node 单元测试
+  node-vitest:
+    desc: 'Node 单元测试（vitest）'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    cmds:
+      - 'echo "[Check] -> 运行 Node 单元测试..."'
+      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} exec vitest run'
+
+  # 检查 Node 项目（顺序执行，失败即停）
+  node:
+    desc: '检查 Node 项目（依赖、漏洞、过时依赖、格式、未用依赖、单测）'
+    cmds:
+      - task: node-install
+      - task: node-audit
+      - task: node-outdated
+      - task: node-lint
+      - task: node-knip
+      - task: node-vitest
+
+  # 检查/测试项目
+  all:
+    desc: '检查/测试项目（Node）'
+    cmds:
+      - task: node

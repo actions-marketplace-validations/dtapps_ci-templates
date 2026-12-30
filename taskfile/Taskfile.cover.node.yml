@@ -1,0 +1,81 @@
+# 测试覆盖率 相关任务（仅 coverage 部分）
+# 运行方式：task -t Taskfile.cover.yml <任务名>
+version: '3'
+
+vars:
+  # pnpm 可执行文件路径：统一使用绝对路径调用
+  PNPM_BIN:
+    sh: printf '%s' "$(command -v pnpm)"
+
+  # Node 项目目录（为空时跳过所有 Node 覆盖率任务）
+  NODE_DIR_ENV:
+    sh: printf '%s' "${NODE_DIR:-}"
+  NODE_DIR: '{{.NODE_DIR_ENV | default ""}}'
+
+  # Node 产物：lcov.info 给 Codecov / Coveralls，junit.xml 给 Codecov 测试分析
+  NODE_COVER_DIR: '{{.NODE_DIR}}/coverage'
+  NODE_COVER_LCOV: '{{.NODE_COVER_DIR}}/lcov.info'
+  NODE_JUNIT_XML: '{{.NODE_COVER_DIR}}/junit.xml'
+
+  # Node 扫描 / 排除清单（glob 相对 vitest root，由 vitest 配置读取）：
+  #   留空则回退到配置文件里的默认值；多个 glob 用空格分隔
+  NODE_TEST_SCAN_ENV:
+    sh: printf '%s' "${NODE_TEST_SCAN:-}"
+  NODE_TEST_SCAN: '{{.NODE_TEST_SCAN_ENV | default ""}}'
+  NODE_COVER_SCAN_ENV:
+    sh: printf '%s' "${NODE_COVER_SCAN:-}"
+  NODE_COVER_SCAN: '{{.NODE_COVER_SCAN_ENV | default ""}}'
+  NODE_COVER_EXCLUDE_ENV:
+    sh: printf '%s' "${NODE_COVER_EXCLUDE:-}"
+  NODE_COVER_EXCLUDE: '{{.NODE_COVER_EXCLUDE_ENV | default ""}}'
+
+# 放在任务内联执行，避免任何任务都触发一次包扫描。
+tasks:
+  # NODE_DIR 为空时不执行Node 任务（status 退出 0 视为已是最新，直接跳过）
+  # Node 覆盖率（Vitest v8）→ coverage/lcov.info
+  node-cover:
+    desc: 'Node 测试覆盖率 → coverage/lcov.info'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    env:
+      VITEST_TEST_INCLUDE: '{{.NODE_TEST_SCAN}}'
+      VITEST_COVER_INCLUDE: '{{.NODE_COVER_SCAN}}'
+      VITEST_COVER_EXCLUDE: '{{.NODE_COVER_EXCLUDE}}'
+    cmds:
+      - 'echo "[Coverage] Node 测试覆盖率 → {{.NODE_COVER_LCOV}}"'
+      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} exec vitest run --coverage'
+
+  # Node JUnit（Codecov Test Analytics 用）；outputFile 用绝对路径避开 vitest root 的相对路径歧义
+  node-junit:
+    desc: 'Node JUnit → coverage/junit.xml'
+    silent: true
+    status:
+      - test -z '{{.NODE_DIR}}'
+    env:
+      VITEST_TEST_INCLUDE: '{{.NODE_TEST_SCAN}}'
+      VITEST_COVER_INCLUDE: '{{.NODE_COVER_SCAN}}'
+      VITEST_COVER_EXCLUDE: '{{.NODE_COVER_EXCLUDE}}'
+    cmds:
+      - 'echo "[Coverage] Node JUnit → {{.NODE_JUNIT_XML}}"'
+      - 'mkdir -p {{.NODE_COVER_DIR}}'
+      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} exec vitest run --reporter=junit --outputFile="$(pwd)/{{.NODE_JUNIT_XML}}"'
+
+  # Node 覆盖率全流程（lcov.info + junit.xml）
+  node:
+    desc: 'Node 覆盖率全流程（lcov.info + junit.xml）'
+    cmds:
+      - task: node-cover
+      - task: node-junit
+
+  # Codecov Test Analytics 需要的Node JUnit 报告
+  junit:
+    desc: 'Node JUnit 报告（Codecov Test Analytics）'
+    cmds:
+      - task: node-junit
+
+  # 测试覆盖率
+  all:
+    desc: '测试覆盖率（Node）'
+    cmds:
+      - task: node
