@@ -31,14 +31,20 @@ concurrency:
 
 jobs:
   check-linux-wails3:
-    name: 推送检查 Linux Go 单架构 Lint (${{ matrix.os }}, ${{ matrix.goarch }}, ${{ github.event_name }}, wails3 镜像)
+    name: 推送检查 Linux Go 单架构 Lint (${{ matrix.os }}, ${{ matrix.platform }}, ${{ github.event_name }}, wails3 镜像)
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-26.04
-            goos: linux
-            goarch: amd64
+            platform: linux
+            platforms: linux/amd64,linux/arm64
+          - os: ubuntu-26.04
+            platform: darwin
+            platforms: darwin/amd64,darwin/arm64
+          - os: ubuntu-26.04
+            platform: windows
+            platforms: windows/amd64,windows/arm64
 
     runs-on: ${{ matrix.os }}
     container:
@@ -48,9 +54,9 @@ jobs:
         GOTOOLCHAIN: auto
 
     env:
-      LINT_PLATFORMS: linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,windows/arm64
-      GO_PLATFORMS: linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,windows/arm64
-      GO_BUILD_JOBS: 3
+      LINT_PLATFORMS: ${{ matrix.platforms }}
+      GO_PLATFORMS: ${{ matrix.platforms }}
+      GO_BUILD_JOBS: 2
     steps:
       - name: 检出代码
         uses: actions/checkout@v7

@@ -6,7 +6,6 @@ name: Coveralls Go（wails3 镜像）
 
 on:
   workflow_call: # 供下游仓库以 reusable workflow 方式调用
-  
 
 permissions:
   contents: read # 检出调用方代码与模板仓库自身所需

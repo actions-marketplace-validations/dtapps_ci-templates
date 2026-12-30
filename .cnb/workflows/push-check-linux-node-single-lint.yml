@@ -1,7 +1,38 @@
 # https://docs.cnb.cool/zh/build/build-node.html
 
-.trigger_push_check_linux_node_single_lint_amd64: &trigger_push_check_linux_node_single_lint_amd64
-  name: 推送检查 Linux Node 单架构 Lint (amd64)
+.push_check_linux_node_single_lint_stages: &push_check_linux_node_single_lint_stages
+  - name: 打印工具版本
+    allowFailure: true
+    script: |
+      echo "go: $(go version 2>&1 || true)"
+      echo "node: $(node --version 2>&1 || true)"
+      echo "pnpm: $(pnpm --version 2>&1 || true)"
+      echo "task: $(task --version 2>&1 || true)"
+      echo "golangci-lint: $(golangci-lint version 2>&1 || golangci-lint --version 2>&1 || true)"
+      echo "govulncheck: $(govulncheck -version 2>&1 || true)"
+  - name: 安装 Node 依赖
+    script: make deps-node
+  - name: 同步 Node 依赖 (确保环境一致)
+    script: make check-node-install
+  - name: 检查 Node 安全漏洞 (仅高危阻断)
+    script: make check-node-audit
+  - name: 检查 Node 过时依赖
+    script: make check-node-outdated
+  - name: 检测 Node 未使用的依赖 (knip)
+    script: make check-node-knip
+  - name: 运行 Node 单元测试
+    script: make check-node-vitest
+  - name: 检查生成代码
+    script: |
+      db="$(make -qp 2>/dev/null || true)"
+      if printf '%s\n' "$db" | grep -E '^check-generate:' >/dev/null; then
+        make check-generate
+      else
+        echo "Makefile 无 check-generate 目标，跳过"
+      fi
+
+.trigger_push_check_linux_node_single_lint_linux: &trigger_push_check_linux_node_single_lint_linux
+  name: 推送检查 Node 单架构 Lint (linux)
   runner:
     tags: cnb:arch:amd64
   docker:
@@ -12,40 +43,47 @@
   env:
     GIT_SHIM_SAFE_DIRECTORY: 'true'
     GOTOOLCHAIN: auto
-    LINT_PLATFORMS: linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,windows/arm64
-    GO_PLATFORMS: linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,windows/arm64
-    GO_BUILD_JOBS: 3
-  stages:
-    - name: 打印工具版本
-      allowFailure: true
-      script: |
-        echo "go: $(go version 2>&1 || true)"
-        echo "node: $(node --version 2>&1 || true)"
-        echo "pnpm: $(pnpm --version 2>&1 || true)"
-        echo "task: $(task --version 2>&1 || true)"
-        echo "golangci-lint: $(golangci-lint version 2>&1 || golangci-lint --version 2>&1 || true)"
-        echo "govulncheck: $(govulncheck -version 2>&1 || true)"
-    - name: 安装 Node 依赖
-      script: make deps-node
-    - name: 同步 Node 依赖 (确保环境一致)
-      script: make check-node-install
-    - name: 检查 Node 安全漏洞 (仅高危阻断)
-      script: make check-node-audit
-    - name: 检查 Node 过时依赖
-      script: make check-node-outdated
-    - name: 检测 Node 未使用的依赖 (knip)
-      script: make check-node-knip
-    - name: 运行 Node 单元测试
-      script: make check-node-vitest
-    - name: 检查生成代码
-      script: |
-        db="$(make -qp 2>/dev/null || true)"
-        if printf '%s\n' "$db" | grep -E '^check-generate:' >/dev/null; then
-          make check-generate
-        else
-          echo "Makefile 无 check-generate 目标，跳过"
-        fi
+    LINT_PLATFORMS: linux/amd64,linux/arm64
+    GO_PLATFORMS: linux/amd64,linux/arm64
+    GO_BUILD_JOBS: 2
+  stages: *push_check_linux_node_single_lint_stages
+
+.trigger_push_check_linux_node_single_lint_darwin: &trigger_push_check_linux_node_single_lint_darwin
+  name: 推送检查 Node 单架构 Lint (darwin)
+  runner:
+    tags: cnb:arch:amd64
+  docker:
+    image: docker.cnb.cool/dtapp/golang:1.28rc1 # 统一使用预构建的 CI 环境镜像
+    # 工作流缓存规范（workflow-cache-spec）1.3.6
+    volumes:
+      - /root/.local/share/pnpm/store:copy-on-write # pnpm 全局存储，加速 Node 依赖安装
+  env:
+    GIT_SHIM_SAFE_DIRECTORY: 'true'
+    GOTOOLCHAIN: auto
+    LINT_PLATFORMS: darwin/amd64,darwin/arm64
+    GO_PLATFORMS: darwin/amd64,darwin/arm64
+    GO_BUILD_JOBS: 2
+  stages: *push_check_linux_node_single_lint_stages
+
+.trigger_push_check_linux_node_single_lint_windows: &trigger_push_check_linux_node_single_lint_windows
+  name: 推送检查 Node 单架构 Lint (windows)
+  runner:
+    tags: cnb:arch:amd64
+  docker:
+    image: docker.cnb.cool/dtapp/golang:1.28rc1 # 统一使用预构建的 CI 环境镜像
+    # 工作流缓存规范（workflow-cache-spec）1.3.6
+    volumes:
+      - /root/.local/share/pnpm/store:copy-on-write # pnpm 全局存储，加速 Node 依赖安装
+  env:
+    GIT_SHIM_SAFE_DIRECTORY: 'true'
+    GOTOOLCHAIN: auto
+    LINT_PLATFORMS: windows/amd64,windows/arm64
+    GO_PLATFORMS: windows/amd64,windows/arm64
+    GO_BUILD_JOBS: 2
+  stages: *push_check_linux_node_single_lint_stages
 
 '**':
   push:
-    - *trigger_push_check_linux_node_single_lint_amd64
+    - *trigger_push_check_linux_node_single_lint_linux
+    - *trigger_push_check_linux_node_single_lint_darwin
+    - *trigger_push_check_linux_node_single_lint_windows
