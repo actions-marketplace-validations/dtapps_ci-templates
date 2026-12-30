@@ -28,8 +28,8 @@ concurrency:
   queue: max
 
 jobs:
-  coverage-go-fnpack:
-    name: Go 覆盖率（fnpack 镜像）
+  coverage-fnpack:
+    name: Go / Node 覆盖率（fnpack 镜像）
     runs-on: ubuntu-26.04
     container:
       image: ghcr.io/dtapps/golang/fnpack:1.28rc1
@@ -64,13 +64,19 @@ jobs:
         with:
           go: 'true' # Go module + build 缓存
           golangci-lint: 'false' # 未运行 golangci-lint，不缓存分析缓存
-          pnpm: 'false' # pnpm store 缓存
+          pnpm: 'true' # pnpm store 缓存
           npm: 'false' # 前端使用 pnpm，不缓存 npm
           pip: 'false' # 未使用 Python，不缓存 pip
           wails3-wake: 'false' # 未使用 Wails3 Wake，不缓存工作区与产物
       - name: 安装 Go 依赖
         shell: bash
         run: make deps-go
+      - name: 安装 Node 依赖
+        shell: bash
+        run: make deps-node
+      - name: 构建 Node 项目
+        shell: bash
+        run: make build-frontend
       - name: 生成 Go 的测试覆盖率与测试报告
         shell: bash
         run: make junit-go # 产出 coverage.out + go-test-report.xml
@@ -130,52 +136,6 @@ jobs:
           label: code-coverage/go
           fail-on-error: false
 
-  coverage-node-fnpack:
-    name: Node 覆盖率（fnpack 镜像）
-    runs-on: ubuntu-26.04
-    container:
-      image: ghcr.io/dtapps/golang/fnpack:1.28rc1
-      env:
-        GIT_SHIM_SAFE_DIRECTORY: 'true'
-        GOTOOLCHAIN: auto
-    env:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@v7
-      - name: 打印工具版本
-        continue-on-error: true
-        shell: bash
-        run: |
-          echo "go: $(go version 2>&1 || true)"
-          echo "node: $(node --version 2>&1 || true)"
-          echo "pnpm: $(pnpm --version 2>&1 || true)"
-          echo "task: $(task --version 2>&1 || true)"
-          echo "fnpack: $(fnpack --version 2>&1 || true)"
-      - name: 检出模板仓库自身
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .ci-templates
-          persist-credentials: false
-          sparse-checkout: |
-            actions/cache
-      - name: 缓存依赖
-        uses: ./.ci-templates/actions/cache
-        with:
-          go: 'false' # Go module + build 缓存
-          golangci-lint: 'false' # 未运行 golangci-lint，不缓存分析缓存
-          pnpm: 'true' # pnpm store 缓存
-          npm: 'false' # 前端使用 pnpm，不缓存 npm
-          pip: 'false' # 未使用 Python，不缓存 pip
-          wails3-wake: 'false' # 未使用 Wails3 Wake，不缓存工作区与产物
-      - name: 安装 Node 依赖
-        shell: bash
-        run: make deps-node
-      - name: 构建 Node 项目
-        shell: bash
-        run: make build-frontend
       - name: 生成 Node 的测试覆盖率
         shell: bash
         run: make cover-node # 产出 frontend/coverage/lcov.info 或 cmd/frontend/coverage/lcov.info

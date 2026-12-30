@@ -42,7 +42,6 @@
         COVERAGE_PATTERN: COVERAGE_PATTERN
     - name: 上报覆盖率（增量红线）
       if: '[ -n "$COVERAGE_PATTERN" ]'
-      # lcov 格式由插件自动识别，无需指定 lang（lang=go 仅 golang 格式报告需要）
       type: testing:coverage
       options:
         key: node # 覆盖率数据 key 值，用于区分不同类型的覆盖率数据， 例如 frontend、backend 等。如果仓库仅包含一种覆盖率数据，则可以忽略此参数。
