@@ -11,6 +11,8 @@ permissions:
   contents: read # 检出调用方代码与模板仓库自身所需
   packages: read # 拉取 GHCR 上的 CI 镜像（公开镜像亦可匿名拉，写上以防仓库转私有）
   actions: read # 去重 Action 查询历史 run / job 所需
+  code-quality: write # 上传代码质量报告所需
+  pull-requests: read # push 事件下用 gh 查询关联 PR，供覆盖率上传归属所需
 
 # CI 去重：同一提交在 push 与 pull_request 双触发下只跑一次。
 # 并发策略：同一提交串行排队，绝不取消「正在运行」的旧运行——被取消的运行没有成功记录可查。
@@ -104,3 +106,25 @@ jobs:
           report_type: test_results
           disable_search: true
           fail_ci_if_error: false
+      - name: 生成 Go 的覆盖率（Cobertura）
+        shell: bash
+        run: make cover-go-cobertura # 产出 coverage.out → coverage.xml
+      - name: 检查 Go 的 Cobertura 覆盖率报告
+        shell: bash
+        run: |
+          if [ -f coverage.xml ]; then
+            echo "找到 Go 的 Cobertura 覆盖率报告文件: coverage.xml"
+            echo "GO_COBERTURA_PATH=./coverage.xml" >> "$GITHUB_ENV"
+          else
+            echo "未找到 Go 的 Cobertura 覆盖率报告文件，跳过上传到 GitHub Code Quality"
+            echo "GO_COBERTURA_PATH=" >> "$GITHUB_ENV"
+          fi
+      - name: 上传 Go 覆盖率到 GitHub Code Quality
+        continue-on-error: true
+        if: ${{ env.GO_COBERTURA_PATH != '' }}
+        uses: actions/upload-code-coverage@v1
+        with:
+          file: ${{ env.GO_COBERTURA_PATH }}
+          language: Go
+          label: code-coverage/go
+          fail-on-error: false
