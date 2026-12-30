@@ -103,6 +103,12 @@ jobs:
       - name: 安装 Go 依赖
         shell: bash
         run: make deps-go
+      - name: 安装 Node 依赖
+        shell: bash
+        run: make deps-node
+      - name: 构建 Node 项目（供 //go:embed 解析）
+        shell: bash
+        run: make build-frontend
       # - name: 运行 Go 静态检查
       #   shell: bash
       #   run: make check-go-vet
@@ -122,9 +128,6 @@ jobs:
       - name: 运行 Go 依赖漏洞检查
         shell: bash
         run: make check-go-vuln
-      - name: 安装 Node 依赖
-        shell: bash
-        run: make deps-node
       - name: 同步 Node 依赖 (确保环境一致)
         shell: bash
         run: make check-node-install
