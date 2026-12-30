@@ -116,6 +116,7 @@ jobs:
       #   shell: bash
       #   run: make check-go-fix
       - name: 运行 Go 单元测试
+        if: matrix.platform == 'linux' # go test 只跑当前宿主系统，仅 linux 分组执行
         shell: bash
         run: make check-go-test
       - name: 运行 Go 依赖漏洞检查
