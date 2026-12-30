@@ -12,9 +12,9 @@ vars:
     sh: printf '%s' "$(command -v go)"
 
   # Go 覆盖率扫描范围（包模式）；像 cmd/ 只是可执行入口的项目可改成 ./internal/...
-  GO_TEST_SCAN_ENV:
-    sh: printf '%s' "${GO_TEST_SCAN:-}"
-  GO_TEST_SCAN: '{{.GO_TEST_SCAN_ENV | default .GO_TEST_SCAN | default "./..."}}'
+  GO_COVER_SCAN_ENV:
+    sh: printf '%s' "${GO_COVER_SCAN:-}"
+  GO_COVER_SCAN: '{{.GO_COVER_SCAN_ENV | default .GO_COVER_SCAN | default "./..."}}'
 
   # Go 排除包（包路径前缀，空格分隔）：ent / sqlc 这类生成代码计入会把指标压到接近 0
   GO_COVER_EXCLUDE_ENV:
@@ -22,14 +22,14 @@ vars:
   GO_COVER_EXCLUDE: '{{.GO_COVER_EXCLUDE_ENV | default .GO_COVER_EXCLUDE | default ""}}'
 
   # 覆盖率专用 Go Build Tags，需要与 go test 的构建配置保持一致
-  GO_TAGS_ENV:
-    sh: printf '%s' "${GO_TAGS:-}"
-  GO_TAGS: '{{.GO_TAGS_ENV | default .GO_TAGS | default "purego"}}'
+  GO_COVER_TAGS_ENV:
+    sh: printf '%s' "${GO_COVER_TAGS:-}"
+  GO_COVER_TAGS: '{{.GO_COVER_TAGS_ENV | default .GO_COVER_TAGS | default "purego"}}'
 
   # 关闭 vet 检查，加快测试与覆盖率统计速度
-  GO_TEST_FLAGS_ENV:
-    sh: printf '%s' "${GO_TEST_FLAGS:-}"
-  GO_TEST_FLAGS: '{{.GO_TEST_FLAGS_ENV | default .GO_TEST_FLAGS | default "-vet=off"}}'
+  GO_COVER_TEST_FLAGS_ENV:
+    sh: printf '%s' "${GO_COVER_TEST_FLAGS:-}"
+  GO_COVER_TEST_FLAGS: '{{.GO_COVER_TEST_FLAGS_ENV | default .GO_COVER_TEST_FLAGS | default "-vet=off"}}'
 
   # 产物清单（相对仓库根）
   GO_COVER_PROFILE: coverage.out
@@ -53,21 +53,21 @@ tasks:
       GO_COVER_PKGS:
         sh: |
           set -eu
-          pkgs=$("{{.GO_BIN}}" list -tags={{.GO_TAGS}} {{.GO_TEST_SCAN}})
+          pkgs=$("{{.GO_BIN}}" list -tags={{.GO_COVER_TAGS}} {{.GO_COVER_SCAN}})
           if [ -n "{{.GO_COVER_EXCLUDE}}" ]; then
             pat=$(printf '%s' "{{.GO_COVER_EXCLUDE}}" | tr -s '[:space:]' '\n' | sed '/^$/d' | paste -sd'|' -)
             pkgs=$(printf '%s\n' "$pkgs" | grep -Ev "$pat" || true)
           fi
           printf '%s' "$pkgs" | paste -sd, -
     cmds:
-      - 'echo "[Coverage] Go 测试覆盖率 → {{.GO_COVER_PROFILE}} (范围: {{.GO_TEST_SCAN}}, 标签: {{.GO_TAGS}}, 排除: {{.GO_COVER_EXCLUDE
-        | default "无"}}, 参数: {{.GO_TEST_FLAGS}})"'
+      - 'echo "[Coverage] Go 测试覆盖率 → {{.GO_COVER_PROFILE}} (范围: {{.GO_COVER_SCAN}}, 标签: {{.GO_COVER_TAGS}}, 排除: {{.GO_COVER_EXCLUDE
+        | default "无"}}, 参数: {{.GO_COVER_TEST_FLAGS}})"'
       - |
-        set -- -tags={{.GO_TAGS}} {{.GO_TEST_FLAGS}} -coverprofile={{.GO_COVER_PROFILE}}
+        set -- -tags={{.GO_COVER_TAGS}} {{.GO_COVER_TEST_FLAGS}} -coverprofile={{.GO_COVER_PROFILE}}
         if [ -n "{{.GO_COVER_PKGS}}" ]; then
           set -- "$@" -coverpkg="{{.GO_COVER_PKGS}}"
         fi
-        "{{.GO_BIN}}" test "$@" {{.GO_TEST_SCAN}}
+        "{{.GO_BIN}}" test "$@" {{.GO_COVER_SCAN}}
         "{{.GO_BIN}}" tool cover -func={{.GO_COVER_PROFILE}}
 
   # Go 覆盖率 + JUnit（Codecov Test Analytics 用），依赖 gotestsum
@@ -91,21 +91,21 @@ tasks:
       GO_COVER_PKGS:
         sh: |
           set -eu
-          pkgs=$("{{.GO_BIN}}" list -tags={{.GO_TAGS}} {{.GO_TEST_SCAN}})
+          pkgs=$("{{.GO_BIN}}" list -tags={{.GO_COVER_TAGS}} {{.GO_COVER_SCAN}})
           if [ -n "{{.GO_COVER_EXCLUDE}}" ]; then
             pat=$(printf '%s' "{{.GO_COVER_EXCLUDE}}" | tr -s '[:space:]' '\n' | sed '/^$/d' | paste -sd'|' -)
             pkgs=$(printf '%s\n' "$pkgs" | grep -Ev "$pat" || true)
           fi
           printf '%s' "$pkgs" | paste -sd, -
     cmds:
-      - 'echo "[Coverage] Go 测试 + 单元测试报告 → {{.GO_JUNIT_XML}} + {{.GO_COVER_PROFILE}} (范围: {{.GO_TEST_SCAN}}, 标签: {{.GO_TAGS}},
-        排除: {{.GO_COVER_EXCLUDE | default "无"}}, 参数: {{.GO_TEST_FLAGS}})"'
+      - 'echo "[Coverage] Go 测试 + 单元测试报告 → {{.GO_JUNIT_XML}} + {{.GO_COVER_PROFILE}} (范围: {{.GO_COVER_SCAN}}, 标签: {{.GO_COVER_TAGS}},
+        排除: {{.GO_COVER_EXCLUDE | default "无"}}, 参数: {{.GO_COVER_TEST_FLAGS}})"'
       - |
-        set -- -tags={{.GO_TAGS}} {{.GO_TEST_FLAGS}} -coverprofile={{.GO_COVER_PROFILE}}
+        set -- -tags={{.GO_COVER_TAGS}} {{.GO_COVER_TEST_FLAGS}} -coverprofile={{.GO_COVER_PROFILE}}
         if [ -n "{{.GO_COVER_PKGS}}" ]; then
           set -- "$@" -coverpkg="{{.GO_COVER_PKGS}}"
         fi
-        "{{.GOTESTSUM_BIN}}" --junitfile {{.GO_JUNIT_XML}} -- "$@" {{.GO_TEST_SCAN}}
+        "{{.GOTESTSUM_BIN}}" --junitfile {{.GO_JUNIT_XML}} -- "$@" {{.GO_COVER_SCAN}}
         "{{.GO_BIN}}" tool cover -func={{.GO_COVER_PROFILE}}
 
   # Coveralls 的 golang parser 会把包前缀压成 basename，改用 Cobertura 保留完整 filename 路径；
@@ -132,7 +132,7 @@ tasks:
     cmds:
       - |
         echo "[Coverage] {{.GO_COVER_PROFILE}} → {{.GO_COVER_XML}}（Cobertura）"
-        GOFLAGS="${GOFLAGS:+$GOFLAGS }-tags={{.GO_TAGS}}" "{{.GCOVER_COBERTURA_BIN}}" -by-files -strict < {{.GO_COVER_PROFILE}} > {{.GO_COVER_XML}}
+        GOFLAGS="${GOFLAGS:+$GOFLAGS }-tags={{.GO_COVER_TAGS}}" "{{.GCOVER_COBERTURA_BIN}}" -by-files -strict < {{.GO_COVER_PROFILE}} > {{.GO_COVER_XML}}
 
   # Go 覆盖率全流程（coverage.out → coverage.xml）
   go:
