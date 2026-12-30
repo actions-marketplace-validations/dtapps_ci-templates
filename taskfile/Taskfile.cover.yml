@@ -174,7 +174,7 @@ tasks:
     cmds:
       - 'echo "[Coverage] Node 测试覆盖率 → {{.NODE_COVER_LCOV}} (目录: {{.NODE_DIR}}, 测试: {{.NODE_TEST_SCAN | default "配置默认"}},
         覆盖: {{.NODE_COVER_SCAN | default "配置默认"}}, 排除: {{.NODE_COVER_EXCLUDE | default "无"}})"'
-      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} exec vitest run --coverage'
+      - '"{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" exec vitest run --coverage'
 
   # Node JUnit（Codecov Test Analytics 用）；outputFile 用绝对路径避开 vitest root 的相对路径歧义
   node-junit:
@@ -188,8 +188,8 @@ tasks:
       VITEST_COVER_EXCLUDE: '{{.NODE_COVER_EXCLUDE}}'
     cmds:
       - 'echo "[Coverage] Node 单元测试报告 → {{.NODE_JUNIT_XML}} (目录: {{.NODE_DIR}}, 测试: {{.NODE_TEST_SCAN | default "配置默认"}})"'
-      - 'mkdir -p {{.NODE_COVER_DIR}}'
-      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} exec vitest run --reporter=junit --outputFile="$(pwd)/{{.NODE_JUNIT_XML}}"'
+      - 'mkdir -p "{{.NODE_COVER_DIR}}"'
+      - '"{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" exec vitest run --reporter=junit --outputFile="$(pwd)/{{.NODE_JUNIT_XML}}"'
 
   # Go 覆盖率全流程（coverage.out → coverage.xml）
   go:

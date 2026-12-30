@@ -217,7 +217,7 @@ tasks:
       - test -z '{{.PNPM_BIN}}' -o -z '{{.NODE_DIR}}'
     cmds:
       - 'echo "[Check] -> 同步 Node 依赖 (确保环境一致, 目录: {{.NODE_DIR}}, 源: {{.NODE_REGISTRY}})..."'
-      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} install --frozen-lockfile --prefer-offline --registry={{.NODE_REGISTRY}}'
+      - '"{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" install --frozen-lockfile --prefer-offline --registry={{.NODE_REGISTRY}}'
 
   # 检查 Node 安全漏洞（仅高危阻断）
   node-audit:
@@ -227,7 +227,7 @@ tasks:
       - test -z '{{.PNPM_BIN}}' -o -z '{{.NODE_DIR}}'
     cmds:
       - 'echo "[Check] -> 检查 Node 安全漏洞 (仅高危阻断, 目录: {{.NODE_DIR}}, 源: {{.NODE_REGISTRY}})..."'
-      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} audit --production --audit-level high --registry={{.NODE_REGISTRY}}'
+      - '"{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" audit --production --audit-level high --registry={{.NODE_REGISTRY}}'
 
   # 检查 Node 过时依赖
   # pnpm outdated 只要存在过时依赖就返回 1（连 pnpm 自己这个 devDependency 也算），
@@ -241,9 +241,9 @@ tasks:
       - |
         echo "[Check] -> 检查 Node 过时依赖 (目录: {{.NODE_DIR}}, 源: {{.NODE_REGISTRY}}, 严格: {{.STRICT_CHECKS}})..."
         if [ "{{.STRICT_CHECKS}}" = "1" ]; then
-          {{.PNPM_BIN}} --dir {{.NODE_DIR}} outdated --registry={{.NODE_REGISTRY}}
+          "{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" outdated --registry={{.NODE_REGISTRY}}
         else
-          {{.PNPM_BIN}} --dir {{.NODE_DIR}} outdated --registry={{.NODE_REGISTRY}} || echo "  -> (宽松模式) 存在过时依赖，不阻塞流水线"
+          "{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" outdated --registry={{.NODE_REGISTRY}} || echo "  -> (宽松模式) 存在过时依赖，不阻塞流水线"
         fi
 
   # 检查 Node 代码格式
@@ -254,7 +254,7 @@ tasks:
       - test -z '{{.PNPM_BIN}}' -o -z '{{.NODE_DIR}}'
     cmds:
       - 'echo "[Check] -> 检查 Node 代码格式 (目录: {{.NODE_DIR}})..."'
-      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} run lint'
+      - '"{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" run lint'
 
   # 检测 Node 未使用的依赖（knip）
   node-knip:
@@ -264,7 +264,7 @@ tasks:
       - test -z '{{.PNPM_BIN}}' -o -z '{{.NODE_DIR}}'
     cmds:
       - 'echo "[Check] -> 检测 Node 未使用的依赖 (knip, 目录: {{.NODE_DIR}})..."'
-      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} run lint:unused'
+      - '"{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" run lint:unused'
 
   # 运行 Node 单元测试
   node-vitest:
@@ -274,7 +274,7 @@ tasks:
       - test -z '{{.PNPM_BIN}}' -o -z '{{.NODE_DIR}}'
     cmds:
       - 'echo "[Check] -> 运行 Node 单元测试 (目录: {{.NODE_DIR}})..."'
-      - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} exec vitest run'
+      - '"{{.PNPM_BIN}}" --dir "{{.NODE_DIR}}" exec vitest run'
 
   # 检查 Node 项目（顺序执行，失败即停）
   node:
