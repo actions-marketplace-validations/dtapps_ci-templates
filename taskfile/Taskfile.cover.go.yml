@@ -14,22 +14,22 @@ vars:
   # Go 覆盖率扫描范围（包模式）；像 cmd/ 只是可执行入口的项目可改成 ./internal/...
   GO_COVER_SCAN_ENV:
     sh: printf '%s' "${GO_COVER_SCAN:-}"
-  GO_COVER_SCAN: '{{.GO_COVER_SCAN_ENV | default "./..."}}'
+  GO_COVER_SCAN: '{{.GO_COVER_SCAN_ENV | default .GO_COVER_SCAN | default "./..."}}'
 
   # Go 排除包（包路径前缀，空格分隔）：ent / sqlc 这类生成代码计入会把指标压到接近 0
   GO_COVER_EXCLUDE_ENV:
     sh: printf '%s' "${GO_COVER_EXCLUDE:-}"
-  GO_COVER_EXCLUDE: '{{.GO_COVER_EXCLUDE_ENV | default ""}}'
+  GO_COVER_EXCLUDE: '{{.GO_COVER_EXCLUDE_ENV | default .GO_COVER_EXCLUDE | default ""}}'
 
   # 覆盖率专用 Go Build Tags，需要与 go test 的构建配置保持一致
   GO_COVER_TAGS_ENV:
     sh: printf '%s' "${GO_COVER_TAGS:-}"
-  GO_COVER_TAGS: '{{.GO_COVER_TAGS_ENV | default "purego"}}'
+  GO_COVER_TAGS: '{{.GO_COVER_TAGS_ENV | default .GO_COVER_TAGS | default "purego"}}'
 
   # 关闭 vet 检查，加快测试与覆盖率统计速度
   GO_COVER_TEST_FLAGS_ENV:
     sh: printf '%s' "${GO_COVER_TEST_FLAGS:-}"
-  GO_COVER_TEST_FLAGS: '{{.GO_COVER_TEST_FLAGS_ENV | default "-vet=off"}}'
+  GO_COVER_TEST_FLAGS: '{{.GO_COVER_TEST_FLAGS_ENV | default .GO_COVER_TEST_FLAGS | default "-vet=off"}}'
 
   # 产物清单（相对仓库根）
   GO_COVER_PROFILE: coverage.out
@@ -47,6 +47,8 @@ tasks:
   go-cover:
     desc: 'Go 测试覆盖率 → coverage.out'
     silent: true
+    status:
+      - test -z '{{.GO_BIN}}'
     vars:
       GO_COVER_PKGS:
         sh: |
@@ -58,8 +60,9 @@ tasks:
           fi
           printf '%s' "$pkgs" | paste -sd, -
     cmds:
+      - 'echo "[Coverage] Go 测试覆盖率 → {{.GO_COVER_PROFILE}} (范围: {{.GO_COVER_SCAN}}, 标签: {{.GO_COVER_TAGS}}, 排除: {{.GO_COVER_EXCLUDE
+        | default "无"}}, 参数: {{.GO_COVER_TEST_FLAGS}})"'
       - |
-        echo "[Coverage] Go 测试覆盖率 → {{.GO_COVER_PROFILE}}"
         set -- -tags={{.GO_COVER_TAGS}} {{.GO_COVER_TEST_FLAGS}} -coverprofile={{.GO_COVER_PROFILE}}
         if [ -n "{{.GO_COVER_PKGS}}" ]; then
           set -- "$@" -coverpkg="{{.GO_COVER_PKGS}}"
@@ -71,6 +74,8 @@ tasks:
   go-junit:
     desc: 'Go 测试覆盖率 + JUnit → coverage.out + go-test-report.xml'
     silent: true
+    status:
+      - test -z '{{.GO_BIN}}'
     vars:
       GOTESTSUM_BIN:
         sh: |
@@ -93,8 +98,9 @@ tasks:
           fi
           printf '%s' "$pkgs" | paste -sd, -
     cmds:
+      - 'echo "[Coverage] Go 测试 + JUnit → {{.GO_JUNIT_XML}} + {{.GO_COVER_PROFILE}} (范围: {{.GO_COVER_SCAN}}, 标签: {{.GO_COVER_TAGS}},
+        排除: {{.GO_COVER_EXCLUDE | default "无"}}, 参数: {{.GO_COVER_TEST_FLAGS}})"'
       - |
-        echo "[Coverage] Go 测试 + JUnit → {{.GO_JUNIT_XML}} + {{.GO_COVER_PROFILE}}"
         set -- -tags={{.GO_COVER_TAGS}} {{.GO_COVER_TEST_FLAGS}} -coverprofile={{.GO_COVER_PROFILE}}
         if [ -n "{{.GO_COVER_PKGS}}" ]; then
           set -- "$@" -coverpkg="{{.GO_COVER_PKGS}}"
@@ -107,6 +113,8 @@ tasks:
   go-cobertura:
     desc: 'Go 覆盖率 → coverage.xml（Cobertura，Coveralls 用）'
     silent: true
+    status:
+      - test -z '{{.GO_BIN}}'
     deps:
       - go-cover
     vars:
