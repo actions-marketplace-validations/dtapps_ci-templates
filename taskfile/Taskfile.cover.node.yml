@@ -49,7 +49,7 @@ tasks:
 
   # Node JUnit（Codecov Test Analytics 用）；outputFile 用绝对路径避开 vitest root 的相对路径歧义
   node-junit:
-    desc: 'Node JUnit → coverage/junit.xml'
+    desc: 'Node 单元测试报告 → coverage/junit.xml'
     silent: true
     status:
       - test -z '{{.PNPM_BIN}}' -o -z '{{.NODE_DIR}}'
@@ -58,7 +58,7 @@ tasks:
       VITEST_COVER_INCLUDE: '{{.NODE_COVER_SCAN}}'
       VITEST_COVER_EXCLUDE: '{{.NODE_COVER_EXCLUDE}}'
     cmds:
-      - 'echo "[Coverage] Node JUnit → {{.NODE_JUNIT_XML}} (目录: {{.NODE_DIR}}, 测试: {{.NODE_TEST_SCAN | default "配置默认"}})"'
+      - 'echo "[Coverage] Node 单元测试报告 → {{.NODE_JUNIT_XML}} (目录: {{.NODE_DIR}}, 测试: {{.NODE_TEST_SCAN | default "配置默认"}})"'
       - 'mkdir -p {{.NODE_COVER_DIR}}'
       - '{{.PNPM_BIN}} --dir {{.NODE_DIR}} exec vitest run --reporter=junit --outputFile="$(pwd)/{{.NODE_JUNIT_XML}}"'
 
@@ -71,7 +71,7 @@ tasks:
 
   # Codecov Test Analytics 需要的Node JUnit 报告
   junit:
-    desc: 'Node JUnit 报告（Codecov Test Analytics）'
+    desc: 'Node 单元测试报告（Codecov Test Analytics）'
     cmds:
       - task: node-junit
 
