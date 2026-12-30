@@ -77,6 +77,8 @@
         echo "fnpack: $(fnpack --version 2>&1 || true)"
     - name: 安装 Node 依赖
       script: make deps-node
+    - name: 构建 Node 项目
+      script: make build-frontend
     - name: 生成 Node 的测试覆盖率
       script: make cover-node # 产出 frontend/coverage/lcov.info 或 cmd/frontend/coverage/lcov.info
     - name: 检查 Node 的测试覆盖率

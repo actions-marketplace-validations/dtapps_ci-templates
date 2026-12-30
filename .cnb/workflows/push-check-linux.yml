@@ -91,6 +91,8 @@
       script: make deps-go
     - name: 安装 Node 依赖
       script: make deps-node
+    - name: 构建 Node 项目（供 //go:embed 解析）
+      script: make build-frontend
     # - name: 运行 Go 静态检查
     #   script: make check-go-vet
     - name: 运行 Go 构建检查

@@ -71,7 +71,7 @@ jobs:
       - name: 安装 Node 依赖
         shell: bash
         run: make deps-node
-      - name: 构建 Node
+      - name: 构建 Node 项目
         shell: bash
         run: make build-frontend
       - name: 生成 Node 的测试覆盖率
