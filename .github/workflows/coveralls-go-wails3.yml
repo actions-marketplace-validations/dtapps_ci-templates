@@ -40,7 +40,7 @@ jobs:
       COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
       - name: 打印工具版本
         continue-on-error: true
         shell: bash
@@ -52,7 +52,7 @@ jobs:
           echo "wails3: $(wails3 version 2>&1 || true)"
           echo "wails3-wake-cli: $(wails3-wake-cli version 2>&1 || true)"
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}

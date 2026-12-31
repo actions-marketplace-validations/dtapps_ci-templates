@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
       - name: 从 dependabot.yml / Renovate 配置文件自动同步标签（存在时）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

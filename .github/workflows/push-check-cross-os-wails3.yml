@@ -64,7 +64,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
       - name: 执行调用方前置脚本
         if: inputs.pre-script != ''
         shell: bash
@@ -78,7 +78,7 @@ jobs:
             echo "::warning::调用方前置脚本不存在，跳过: $PRE_SCRIPT"
           fi
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -223,7 +223,7 @@ jobs:
         GOTOOLCHAIN: auto
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
       - name: 打印工具版本
         continue-on-error: true
         shell: bash
@@ -249,7 +249,7 @@ jobs:
             echo "::warning::调用方前置脚本不存在，跳过: $PRE_SCRIPT"
           fi
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}

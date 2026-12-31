@@ -61,7 +61,7 @@ jobs:
       download_icons: ${{ steps.load.outputs.PLUGIN_DOWNLOAD_ICONS }}
     steps:
       - name: 检出配置
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # 只拉 .github 目录，plugin-config 任务只需要读取 .github/plugin.yml
           sparse-checkout: .github
@@ -105,7 +105,7 @@ jobs:
       TAG_INPUT: ${{ inputs.version }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -260,7 +260,7 @@ jobs:
         GOTOOLCHAIN: auto
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           # tag 历史必须完整，goreleaser 要按 tag 计算版本
@@ -275,7 +275,7 @@ jobs:
           echo "task: $(task --version 2>&1 || true)"
           echo "goreleaser: $(goreleaser --version 2>&1 || true)"
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -325,7 +325,7 @@ jobs:
       DOWNLOAD_ICONS: ${{ needs['plugin-config'].outputs.download_icons }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -441,7 +441,7 @@ jobs:
       VERSION: ${{ needs['version-gate'].outputs.tag }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0

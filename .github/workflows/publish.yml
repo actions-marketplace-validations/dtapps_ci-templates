@@ -91,7 +91,7 @@ jobs:
     steps:
       # fetch-depth: 0 是必需的：校验 Tag、nightly 基准都要读历史 tag。
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
@@ -216,7 +216,7 @@ jobs:
     steps:
       # fetch-depth: 0 是必需的：Release Notes 的 diff 要读历史 tag。
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
@@ -494,7 +494,7 @@ jobs:
     steps:
       # fetch-depth: 0 是必需的：公告正文的 diff 要读历史 tag。
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
