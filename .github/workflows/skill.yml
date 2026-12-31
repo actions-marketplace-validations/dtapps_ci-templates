@@ -63,7 +63,7 @@ jobs:
       TAG_INPUT: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - name: 解析版本号
@@ -86,7 +86,7 @@ jobs:
     steps:
       # fetch-depth: 0 是必需的：要和上一个 Tag 比较，需要完整历史与 tag。
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs['version-gate'].outputs.tag }}
           fetch-depth: 0
@@ -137,7 +137,7 @@ jobs:
           fi
       - name: 检出代码
         if: steps.version.outputs.exists == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs['version-gate'].outputs.tag }}
       - name: 打印工具版本
@@ -233,7 +233,7 @@ jobs:
       SKILLHUB_CONFIG_PATH: ${{ github.workspace }}/.ci-cli/skillhub.json
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs['version-gate'].outputs.tag }}
       - name: 打印工具版本
@@ -294,7 +294,7 @@ jobs:
       CLAWHUB_CONFIG_PATH: ${{ github.workspace }}/.ci-cli/clawhub.json
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs['version-gate'].outputs.tag }}
       - name: 打印工具版本
@@ -380,7 +380,7 @@ jobs:
       SECURE_SKILLS_CONFIG_PATH: ${{ github.workspace }}/.ci-cli/secure-skills.json
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs['version-gate'].outputs.tag }}
       - name: 打印工具版本

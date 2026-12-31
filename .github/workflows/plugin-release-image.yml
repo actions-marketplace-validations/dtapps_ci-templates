@@ -35,7 +35,7 @@ jobs:
       image_title: ${{ steps.load.outputs.PLUGIN_TITLE }}
     steps:
       - name: 检出配置
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # 只拉 .github 目录，plugin-config 任务只需要读取 .github/plugin.yml
           sparse-checkout: .github
@@ -81,7 +81,7 @@ jobs:
       TAG_INPUT: ${{ inputs.version }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -112,11 +112,11 @@ jobs:
       IMAGE_TITLE: ${{ needs['plugin-config'].outputs.image_title }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -201,7 +201,7 @@ jobs:
         linux-amd64 linux-arm64
     steps:
       - name: 检出 README
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           # 只需要仓库根的 README.md 作为 Docker Hub 仓库说明

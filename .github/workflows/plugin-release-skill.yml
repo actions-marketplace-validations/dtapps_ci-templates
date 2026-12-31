@@ -33,7 +33,7 @@ jobs:
       skill_dir: ${{ steps.load.outputs.PLUGIN_SKILL_DIR }}
     steps:
       - name: 检出配置
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # 只拉 .github 目录，plugin-config 任务只需要读取 .github/plugin.yml
           sparse-checkout: .github
@@ -68,7 +68,7 @@ jobs:
       TAG_INPUT: ${{ inputs.version }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -93,7 +93,7 @@ jobs:
       SKILL_DIR: ${{ needs['plugin-config'].outputs.skill_dir }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0 # 需要完整 Tag 历史来对比上一个 Tag
@@ -158,7 +158,7 @@ jobs:
       SKILLS: ${{ needs['skill-diff'].outputs.skills }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
       - name: 打印工具版本
@@ -171,7 +171,7 @@ jobs:
           echo "clawhub: $(clawhub --version 2>&1 || true)"
           echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -231,7 +231,7 @@ jobs:
       SKILLS: ${{ needs['skill-diff'].outputs.skills }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
       - name: 打印工具版本
@@ -244,7 +244,7 @@ jobs:
           echo "clawhub: $(clawhub --version 2>&1 || true)"
           echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -312,7 +312,7 @@ jobs:
       SKILLS: ${{ needs['skill-diff'].outputs.skills }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
       - name: 打印工具版本
@@ -325,7 +325,7 @@ jobs:
           echo "clawhub: $(clawhub --version 2>&1 || true)"
           echo "secure-skills: $(secure-skills --version 2>&1 || true)"
       - name: 检出模板仓库自身
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
